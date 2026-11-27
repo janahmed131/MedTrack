@@ -4,10 +4,10 @@ from auth import get_connection #importing the connection function
 
 
 # 1. Add Medicine
-def add_medicine(name, category_id, price, quantity,
+def add_medicine(medicine_name, category_id, price, quantity,
                  min_quantity=10, expiry_date=None):
 
-    if not name or not category_id:# make sure that the name & category is not empty
+    if not medicine_name or not category_id:# make sure that the name & category is not empty
         return False, "Medicine name and category are required"
 
     if price <= 0:
@@ -27,7 +27,7 @@ def add_medicine(name, category_id, price, quantity,
              min_quantity, expiry_date)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (name, category_id, price, quantity,
+            (medicine_name, category_id, price, quantity,
              min_quantity, expiry_date)
         )
 
@@ -61,7 +61,7 @@ def get_all_medicines():
 
 
 # 3. Search Medicine
-def search_medicine(name):
+def search_medicine(medicine_name):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -74,7 +74,7 @@ def search_medicine(name):
             SELECT * FROM Medicines
             WHERE medicine_name LIKE ?
             """,
-            ('%' + name + '%',)
+            ('%' + medicine_name + '%',)
         )
 #get all the results and return it
         results = cursor.fetchall()
@@ -86,10 +86,10 @@ def search_medicine(name):
 
 
 # 4. Update Medicine
-def update_medicine(medicine_id, name, category_id, price,
+def update_medicine(medicine_id, medicine_name, category_id, price,
                     quantity, min_quantity, expiry_date):
 
-    if not name or not category_id:
+    if not medicine_name or not category_id:
         return False, "Medicine name and category are required"
 
     if price <= 0:
@@ -116,7 +116,7 @@ def update_medicine(medicine_id, name, category_id, price,
                 expiry_date = ?
             WHERE medicine_id = ?
             """,
-            (name, category_id, price, quantity,
+            (medicine_name, category_id, price, quantity,
              min_quantity, expiry_date, medicine_id)
         )
 

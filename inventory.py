@@ -13,11 +13,15 @@ def get_inventory():
 
     try:
         cursor.execute(
-            """
-            SELECT medicine_id, medicine_name, category_id,
-                   quantity, min_quantity, expiry_date
-            FROM Medicines
-            """
+            #we joined the medicines and categories tables to get the category name for each medicine, instead of just the category_id
+          """
+          SELECT Medicines.medicine_id, Medicines.medicine_name,
+              Categories.category_name,
+              Medicines.quantity, Medicines.min_quantity,
+              Medicines.expiry_date
+          FROM Medicines
+          JOIN Categories
+          ON Medicines.category_id = Categories.category_id"""
         )
 
         inventory = cursor.fetchall() #returns all the rows found by the query and stores them in the variable inventory
