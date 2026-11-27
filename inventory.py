@@ -14,7 +14,7 @@ def get_inventory():
     try:
         cursor.execute(
             """
-            SELECT medicine_id, medicine_name, category,
+            SELECT medicine_id, medicine_name, category_id,
                    quantity, min_quantity, expiry_date
             FROM Medicines
             """

@@ -42,9 +42,9 @@ def username_exists(username):
 
 
 # Register new user
-def register_user(username, password, role="Pharmacist"):
+def register_user(username, password_hash, role="Pharmacist"):
 #defult value for thr role is pharmacist
-    if not username or not password:
+    if not username or not password_hash:
         return False, "Username and password are required"
 
     if role not in ("Admin", "Pharmacist"):
@@ -53,7 +53,7 @@ def register_user(username, password, role="Pharmacist"):
     if username_exists(username):  # calling the usernameExists funtion 
         return False, "Username already exists" # if the username exists the register stops
 
-    hashed_password = hash_password(password) #hashing the pass before storing it
+    hashed_password = password_hash # using the pre-hashed password
 
     conn = get_connection()
     cursor = conn.cursor()  
@@ -62,12 +62,12 @@ def register_user(username, password, role="Pharmacist"):
     #hena we use exceptional handling 3lshan law fe error , it tries to handle it
     try:
         #  INSERT INTO Users :adds the data to users table
-        # (username, password, role)  :th ecolomns used 
+        # (username, password_hash, role)  :the columns used
         #values(?,?,?): the values that will be added
         #  (username, hashed_password, role): the entered data
         cursor.execute(
             """
-            INSERT INTO Users (username, password, role)  
+            INSERT INTO Users (username, password_hash, role)  
             VALUES (?, ?, ?)
             """,
             (username, hashed_password, role)
@@ -101,7 +101,7 @@ def login_user(username, password):
             """
             SELECT user_id, username, role
             FROM Users
-            WHERE username = ? AND password = ?
+            WHERE username = ? AND password_hash = ?
             """,
             (username, hashed_password)
         )

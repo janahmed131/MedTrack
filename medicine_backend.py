@@ -1,12 +1,13 @@
+
 import sqlite3
 from auth import get_connection #importing the connection function
 
 
 # 1. Add Medicine
-def add_medicine(name, category, price, quantity,
+def add_medicine(name, category_id, price, quantity,
                  min_quantity=10, expiry_date=None):
 
-    if not name or not category:# make sure that the name & category is not empty
+    if not name or not category_id:# make sure that the name & category is not empty
         return False, "Medicine name and category are required"
 
     if price <= 0:
@@ -22,11 +23,11 @@ def add_medicine(name, category, price, quantity,
         cursor.execute(
             """
             INSERT INTO Medicines
-            (medicine_name, category, price, quantity,
+            (medicine_name, category_id, price, quantity,
              min_quantity, expiry_date)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (name, category, price, quantity,
+            (name, category_id, price, quantity,
              min_quantity, expiry_date)
         )
 
@@ -85,10 +86,10 @@ def search_medicine(name):
 
 
 # 4. Update Medicine
-def update_medicine(medicine_id, name, category, price,
+def update_medicine(medicine_id, name, category_id, price,
                     quantity, min_quantity, expiry_date):
 
-    if not name or not category:
+    if not name or not category_id:
         return False, "Medicine name and category are required"
 
     if price <= 0:
@@ -108,14 +109,14 @@ def update_medicine(medicine_id, name, category, price,
             """
             UPDATE Medicines
             SET medicine_name = ?,
-                category = ?,
+                category_id = ?,
                 price = ?,
                 quantity = ?,
                 min_quantity = ?,
                 expiry_date = ?
             WHERE medicine_id = ?
             """,
-            (name, category, price, quantity,
+            (name, category_id, price, quantity,
              min_quantity, expiry_date, medicine_id)
         )
 
@@ -162,7 +163,7 @@ def delete_medicine(medicine_id):
 
 
 # 6. show Medicines by Category
-def filter_by_category(category):
+def filter_by_category(category_id):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -171,9 +172,9 @@ def filter_by_category(category):
         cursor.execute(
             """
             SELECT * FROM Medicines
-            WHERE category = ?
+            WHERE category_id = ?
             """,
-            (category,)
+            (category_id,)
         )
 # returning all the medicines in the choosen category
         medicines = cursor.fetchall()
