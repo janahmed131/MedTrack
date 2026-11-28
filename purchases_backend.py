@@ -78,6 +78,9 @@ def add_purchase(supplier_id, user_id, purchase_date, items):
                 (purchase_id, medicine_id, quantity, unit_cost)
                 VALUES (?, ?, ?, ?)
             """, (purchase_id, medicine_id, quantity, unit_cost))
+            if not increase_medicine_stock(cursor, medicine_id, quantity):
+                conn.rollback()
+                return False
         conn.commit()
         return purchase_id
     except sqlite3.Error:

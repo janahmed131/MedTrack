@@ -21,6 +21,8 @@ def validate_supplier(supplier_name,phone):
         return False
     if not phone.isdigit() or len(phone)!=11:
         return False
+
+
     return True
 def add_supplier(supplier_name,phone,address=""):
     if not validate_supplier(supplier_name,phone):
