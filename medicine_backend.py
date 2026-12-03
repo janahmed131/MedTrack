@@ -1,7 +1,7 @@
 
 import sqlite3
 from datetime import datetime
-from auth import get_connection #importing the connection function
+from database.database import get_connection #importing the connection function
 
 
 # 1. Add Medicine

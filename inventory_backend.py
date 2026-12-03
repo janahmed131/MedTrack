@@ -2,7 +2,7 @@
 import sqlite3
 from datetime import date, timedelta   #time:to get the date and compare it with expiry dates
                                         #timedelta:to calculate a future date
-from auth import get_connection
+from database.database import get_connection
 
 
 # 1. View All Inventory
