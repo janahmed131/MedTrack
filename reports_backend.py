@@ -1,95 +1,78 @@
-
 import sqlite3
 from datetime import date, timedelta
-from auth import get_connection
+from database.database import get_connection
 
-def connect_db():
-    return get_connection()
 
 def get_total_sales():
-    conn = connect_db()
-    cursor = conn.cursor()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT COALESCE(SUM(total_amount), 0)
+            FROM Sales
+        """)
+        return cursor.fetchone()[0]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT COALESCE(SUM(total_amount), 0)
-        FROM SALES
-    """)
-
-    total = cursor.fetchone()[0]
-    conn.close()
-
-    return total
 
 def get_total_purchases():
-    conn = connect_db()
-    cursor = conn.cursor()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT COALESCE(SUM(total_amount), 0)
+            FROM Purchases
+        """)
+        return cursor.fetchone()[0]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT COALESCE(SUM(total_amount), 0)
-        FROM PURCHASES
-    """)
-
-    total = cursor.fetchone()[0]
-    conn.close()
-
-    return total
 
 def get_sales_count():
-    conn = connect_db()
-    cursor = conn.cursor()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM Sales")
+        return cursor.fetchone()[0]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM SALES
-    """)
-
-    count = cursor.fetchone()[0]
-    conn.close()
-
-    return count
 
 def get_purchases_count():
-    conn = connect_db()
-    cursor = conn.cursor()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM Purchases")
+        return cursor.fetchone()[0]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT COUNT(*)
-        FROM PURCHASES
-    """)
-
-    count = cursor.fetchone()[0]
-    conn.close()
-
-    return count
 
 def get_best_selling_medicines():
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT
-            Medicines.medicine_id,
-            Medicines.medicine_name,
-            SUM(SALE_DETAILS.quantity) AS total_quantity
-        FROM SALE_DETAILS
-        JOIN Medicines
-        ON SALE_DETAILS.medicine_id = Medicines.medicine_id
-        GROUP BY Medicines.medicine_id, Medicines.medicine_name
-        ORDER BY total_quantity DESC
-    """)
-
-    medicines = cursor.fetchall()
-    conn.close()
-    return medicines
-
-
-# 6. Get Low Stock Report
-def get_low_stock_report():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
+    conn = get_connection()
     try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT
+                Medicines.medicine_id,
+                Medicines.medicine_name,
+                SUM(Sale_Details.quantity) AS total_quantity
+            FROM Sale_Details
+            JOIN Medicines
+                ON Sale_Details.medicine_id = Medicines.medicine_id
+            GROUP BY Medicines.medicine_id, Medicines.medicine_name
+            ORDER BY total_quantity DESC
+        """)
+        return cursor.fetchall()
+    finally:
+        conn.close()
+
+
+def get_low_stock_report():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT
                 Medicines.medicine_id,
@@ -99,31 +82,25 @@ def get_low_stock_report():
                 Medicines.min_quantity
             FROM Medicines
             LEFT JOIN Categories
-            ON Medicines.category_id = Categories.category_id
+                ON Medicines.category_id = Categories.category_id
             WHERE Medicines.quantity <= Medicines.min_quantity
             ORDER BY Medicines.quantity ASC
         """)
-
-        medicines = cursor.fetchall()
-        return medicines
-
+        return cursor.fetchall()
     finally:
         conn.close()
 
 
-# 7. Get Expiring Medicines Report
 def get_expiring_report(days=30):
-
-    if days < 0:
+    if not isinstance(days, int) or isinstance(days, bool) or days < 0:
         return []
 
     today = date.today()
     alert_date = today + timedelta(days=days)
 
-    conn = connect_db()
-    cursor = conn.cursor()
-
+    conn = get_connection()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT
                 Medicines.medicine_id,
@@ -133,22 +110,16 @@ def get_expiring_report(days=30):
                 Medicines.expiry_date
             FROM Medicines
             LEFT JOIN Categories
-            ON Medicines.category_id = Categories.category_id
-            WHERE Medicines.expiry_date IS NOT NULL
-            AND date(Medicines.expiry_date) BETWEEN ? AND ?
+                ON Medicines.category_id = Categories.category_id
+            WHERE date(Medicines.expiry_date) BETWEEN ? AND ?
             ORDER BY date(Medicines.expiry_date) ASC
         """, (today.isoformat(), alert_date.isoformat()))
-
-        medicines = cursor.fetchall()
-        return medicines
-
+        return cursor.fetchall()
     finally:
         conn.close()
 
 
-# 8. Get All Inventory Reports
 def get_inventory_reports(days=30):
-
     try:
         low_stock = get_low_stock_report()
         expiring = get_expiring_report(days)
@@ -167,4 +138,11 @@ def get_inventory_reports(days=30):
 
 
 if __name__ == "__main__":
-    print("Reports backend is ready!")
+    conn = get_connection()
+    try:
+        conn.execute("SELECT 1 FROM Medicines LIMIT 1")
+        print("Reports backend is ready!")
+    except sqlite3.Error as error:
+        print("Database check failed:", error)
+    finally:
+        conn.close()

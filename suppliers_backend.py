@@ -1,92 +1,139 @@
 import sqlite3
-def connect_db():
-    conn=sqlite3.connect("pharmacy.db")
-    return conn
-def create_suppliers_table():
-    conn=connect_db()
-    cursor=conn.cursor()
-    cursor.execute(
-        """CREATE TABLE IF NOT EXISTS SUPPLIERS(
-        supplier_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        supplier_name TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        address TEXT
-        )
-"""
-    )
-    conn.commit()
-    conn.close()
+from database.database import get_connection
+
 def validate_supplier(supplier_name,phone):
-    if not supplier_name or not phone :
+     if not supplier_name or not str(supplier_name).strip():
         return False
-    if not phone.isdigit() or len(phone)!=11:
+     if not phone:
         return False
+     phone = str(phone)
+     if not phone.isdigit() or len(phone) != 11:
+        return False
+     return True
 
-
-    return True
-def add_supplier(supplier_name,phone,address=""):
-    if not validate_supplier(supplier_name,phone):
+def add_supplier(supplier_name, phone, address=""):
+    if not validate_supplier(supplier_name, phone):
         return False
-    conn=connect_db()
-    cursor=conn.cursor()
-    cursor.execute(
-        """SELECT supplier_id FROM SUPPLIERS WHERE phone = ? """,(phone,)
-    )
-    existing_supplier=cursor.fetchone()
-    if existing_supplier:
+    supplier_name = str(supplier_name).strip()
+    phone = str(phone)
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT supplier_id FROM Suppliers WHERE phone = ?",
+            (phone,)
+        )
+        existing_supplier = cursor.fetchone()
+
+        if existing_supplier:
+            return False
+        
+        cursor.execute(
+            """
+            INSERT INTO Suppliers (supplier_name, phone, address)
+            VALUES (?, ?, ?)
+            """,
+            (supplier_name, phone, address)
+        )
+        conn.commit()
+        return True
+    except sqlite3.Error:
+        conn.rollback()
+        return False
+    finally:
         conn.close()
-        return False
-    cursor.execute("""INSERT INTO SUPPLIERS (supplier_name,phone,address) 
-    VALUES (?,?,?)""",(supplier_name,phone,address)
-)
-    conn.commit()
-    conn.close()
-    return True
+
 def get_all_suppliers():
-    conn=connect_db()
-    cursor=conn.cursor()
-    cursor.execute("SELECT * FROM SUPPLIERS")
-    suppliers=cursor.fetchall()
-    conn.close()
-    return suppliers
-def get_supplier_by_id(supplier_id):
-    conn=connect_db()
-    cursor=conn.cursor()
-    cursor.execute("""SELECT * FROM SUPPLIERS 
-    WHERE supplier_id = ?
-    """, (supplier_id,)) 
-    supplier=cursor.fetchone()
-    conn.close()
-    return supplier
-def update_supplier(supplier_id,supplier_name,phone,address=""):
-    if not validate_supplier(supplier_name,phone):
-        return False
-    conn=connect_db()
-    cursor=conn.cursor()
-    cursor.execute("""SELECT supplier_id FROM SUPPLIERS
-    WHERE (phone = ?)
-    AND supplier_id != ?
-""",(phone,supplier_id))
-    existing_supplier=cursor.fetchone()
-    if existing_supplier:
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM Suppliers ORDER BY supplier_name")
+        suppliers = cursor.fetchall()
+        return suppliers
+    finally:
         conn.close()
+
+def get_supplier_by_id(supplier_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM Suppliers WHERE supplier_id = ?",
+            (supplier_id,)
+        )
+        supplier = cursor.fetchone()
+        return supplier
+    finally:
+        conn.close()
+
+def update_supplier(supplier_id, supplier_name, phone, address=""):
+    if not validate_supplier(supplier_name, phone):
         return False
-    cursor.execute("""UPDATE SUPPLIERS SET supplier_name = ?, phone = ?, address=?
-    WHERE supplier_id=?
-""",(supplier_name,phone,address,supplier_id))
-    updated=cursor.rowcount>0
-    conn.commit()
-    conn.close()
-    return updated
+    supplier_name = str(supplier_name).strip()
+    phone = str(phone)
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT supplier_id FROM Suppliers
+            WHERE phone = ? AND supplier_id != ?
+            """,
+            (phone, supplier_id)
+        )
+        existing_supplier = cursor.fetchone()
+        if existing_supplier:
+            return False
+
+        cursor.execute(
+            """
+            UPDATE Suppliers
+            SET supplier_name = ?, phone = ?, address = ?
+            WHERE supplier_id = ?
+            """,
+            (supplier_name, phone, address, supplier_id)
+        )
+        updated = cursor.rowcount > 0
+        conn.commit()
+        return updated
+
+    except sqlite3.Error:
+        conn.rollback()
+        return False
+
+    finally:
+        conn.close()
+
 def delete_supplier(supplier_id):
-    conn=connect_db()
-    cursor=conn.cursor()
-    cursor.execute("""DELETE FROM SUPPLIERS WHERE supplier_id=?
-""",(supplier_id,))
-    deleted=cursor.rowcount>0
-    conn.commit()
-    conn.close()
-    return deleted
-if __name__=="__main__":
-    create_suppliers_table()
-    print("Supplier backend is ready!")
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "DELETE FROM Suppliers WHERE supplier_id = ?",
+            (supplier_id,)
+        )
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        return deleted
+
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        return False
+
+    except sqlite3.Error:
+        conn.rollback()
+        return False
+
+    finally:
+        conn.close()
+
+if __name__ == "__main__":
+    conn = get_connection()
+    try:
+        conn.execute("SELECT 1 FROM Suppliers LIMIT 1")
+        print("Supplier backend is ready!")
+    except sqlite3.Error as error:
+        print("Database check failed:", error)
+    finally:
+        conn.close()

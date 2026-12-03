@@ -1,67 +1,47 @@
 import sqlite3
-def connect_db():
-    conn = sqlite3.connect("pharmacy.db")
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+from datetime import date
+from math import isfinite
+from database.database import get_connection
+
+def is_valid_date(sale_date):
+    if not isinstance(sale_date, str):
+        return False
+    try:
+        parsed_date = date.fromisoformat(sale_date)
+        return parsed_date.isoformat() == sale_date
+    except ValueError:
+        return False
 
 def increase_medicine_stock(cursor, medicine_id, quantity):
-    cursor.execute("""
+     if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
+        return False
+     cursor.execute("""
         UPDATE Medicines
         SET quantity = quantity + ?
         WHERE medicine_id = ?
     """, (quantity, medicine_id))
 
-    return cursor.rowcount > 0
+     return cursor.rowcount > 0
 
 def decrease_medicine_stock(cursor, medicine_id, quantity):
-    cursor.execute("""
+     if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
+        return False
+     cursor.execute("""
         UPDATE Medicines
         SET quantity = quantity - ?
-        WHERE medicine_id = ? AND quantity >= ?
+        WHERE medicine_id = ? AND quantity >= ? AND expiry_date >= date('now')
     """, (quantity, medicine_id, quantity))
-
-    return cursor.rowcount > 0
-
-def create_sales_tables():
-    conn = connect_db()
-    cursor = conn.cursor()
-    try:
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS SALES(
-                sale_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                sale_date TEXT NOT NULL,
-                total_amount REAL NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES Users(user_id)
-            )
-        """)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS SALE_DETAILS(
-                detail_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sale_id INTEGER NOT NULL,
-                medicine_id INTEGER NOT NULL,
-                quantity INTEGER NOT NULL,
-                unit_price REAL NOT NULL,
-                FOREIGN KEY (sale_id) REFERENCES SALES(sale_id),
-                FOREIGN KEY (medicine_id) REFERENCES Medicines(medicine_id)
-            )
-        """)
-        conn.commit()
-    except sqlite3.Error:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+     return cursor.rowcount > 0
 
 def add_sale(user_id, sale_date, items):
     if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
         return False
-    if not isinstance(sale_date, str) or not sale_date.strip():
+    if not is_valid_date(sale_date):
         return False
     if not isinstance(items, (list, tuple)) or not items:
         return False
+    
     total_amount = 0
-
     for item in items:
         if not isinstance(item, (list, tuple)) or len(item) != 3:
             return False
@@ -70,25 +50,26 @@ def add_sale(user_id, sale_date, items):
             return False
         if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
             return False
-        if not isinstance(unit_price, (int, float)) or isinstance(unit_price, bool) or unit_price < 0:
+        if (not isinstance(unit_price, (int, float)) or isinstance(unit_price, bool) or not isfinite(unit_price) or unit_price < 0):
             return False
         total_amount += quantity * unit_price
-    conn = connect_db()
-    cursor = conn.cursor()
+    conn = get_connection()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO SALES(user_id, sale_date, total_amount)
             VALUES (?, ?, ?)
         """, (user_id, sale_date, total_amount))
         sale_id = cursor.lastrowid
+        
         for item in items:
             medicine_id, quantity, unit_price = item
-
             if not decrease_medicine_stock(cursor, medicine_id, quantity):
                 conn.rollback()
                 return False
+            
             cursor.execute("""
-                INSERT INTO SALE_DETAILS
+                INSERT INTO Sale_Details
                 (sale_id, medicine_id, quantity, unit_price)
                 VALUES (?, ?, ?, ?)
             """, (sale_id, medicine_id, quantity, unit_price))
@@ -100,60 +81,58 @@ def add_sale(user_id, sale_date, items):
     finally:
         conn.close()
 
+
 def get_all_sales():
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT * FROM SALES")
-
-    sales = cursor.fetchall()
-    conn.close()
-
-    return sales
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM Sales ORDER BY sale_date DESC")
+        return cursor.fetchall()
+    finally:
+        conn.close()
 
 def get_sale_by_id(sale_id):
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT * FROM SALES
-        WHERE sale_id = ?
-    """, (sale_id,))
-
-    sale = cursor.fetchone()
-    conn.close()
-
-    return sale
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM Sales WHERE sale_id = ?",
+            (sale_id,)
+        )
+        return cursor.fetchone()
+    finally:
+        conn.close()
 
 def get_sale_items(sale_id):
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT * FROM SALE_DETAILS
-        WHERE sale_id = ?
-    """, (sale_id,))
-
-    items = cursor.fetchall()
-    conn.close()
-
-    return items
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM Sale_Details WHERE sale_id = ?",
+            (sale_id,)
+        )
+        return cursor.fetchall()
+    finally:
+        conn.close()
 
 
 def update_sale(sale_id, sale_date):
     if not isinstance(sale_id, int) or isinstance(sale_id, bool) or sale_id <= 0:
         return False
-    if not isinstance(sale_date, str) or not sale_date.strip():
+    if not is_valid_date(sale_date):
         return False
-    
-    conn = connect_db()
-    cursor = conn.cursor()
+
+    conn = get_connection()
     try:
-        cursor.execute("""
-            UPDATE SALES
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            UPDATE Sales
             SET sale_date = ?
             WHERE sale_id = ?
-        """, (sale_date, sale_id))
+            """,
+            (sale_date, sale_id)
+        )
         updated = cursor.rowcount > 0
         conn.commit()
         return updated
@@ -166,33 +145,42 @@ def update_sale(sale_id, sale_date):
 def delete_sale(sale_id):
     if not isinstance(sale_id, int) or isinstance(sale_id, bool) or sale_id <= 0:
         return False
-    conn = connect_db()
-    cursor = conn.cursor()
+    
+    conn = get_connection()
     try:
-        cursor.execute("""
+        cursor = conn.cursor()
+        cursor.execute(
+            """
             SELECT medicine_id, quantity
-            FROM SALE_DETAILS
+            FROM Sale_Details
             WHERE sale_id = ?
-        """, (sale_id,))
+            """,
+            (sale_id,)
+        )
         items = cursor.fetchall()
-        cursor.execute("""
-            SELECT sale_id FROM SALES
-            WHERE sale_id = ?
-        """, (sale_id,))
+
+        cursor.execute(
+            "SELECT sale_id FROM Sales WHERE sale_id = ?",
+            (sale_id,)
+        )
         if cursor.fetchone() is None:
             return False
-        for medicine_id, quantity in items:
+
+        for item in items:
+            medicine_id = item["medicine_id"]
+            quantity = item["quantity"]
             if not increase_medicine_stock(cursor, medicine_id, quantity):
                 conn.rollback()
                 return False
-        cursor.execute("""
-            DELETE FROM SALE_DETAILS
-            WHERE sale_id = ?
-        """, (sale_id,))
-        cursor.execute("""
-            DELETE FROM SALES
-            WHERE sale_id = ?
-        """, (sale_id,))
+
+        cursor.execute(
+            "DELETE FROM Sale_Details WHERE sale_id = ?",
+            (sale_id,)
+        )
+        cursor.execute(
+            "DELETE FROM Sales WHERE sale_id = ?",
+            (sale_id,)
+        )
         conn.commit()
         return True
     except sqlite3.Error:
@@ -200,6 +188,14 @@ def delete_sale(sale_id):
         return False
     finally:
         conn.close()
+
+
 if __name__ == "__main__":
-    create_sales_tables()
-    print("Sales backend is ready!")
+    conn = get_connection()
+    try:
+        conn.execute("SELECT 1 FROM Sales LIMIT 1")
+        print("Sales backend is ready!")
+    except sqlite3.Error as error:
+        print("Database check failed:", error)
+    finally:
+        conn.close()
