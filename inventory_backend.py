@@ -195,45 +195,32 @@ def check_medicine_availability(medicine_id, requested_quantity):
 
 # 7. Update Medicine Stock
 def update_stock(medicine_id, quantity_change):
-
-    if not isinstance(quantity_change, int) or isinstance(quantity_change, bool) or quantity_change == 0:
+    if (not isinstance(quantity_change, int)
+            or isinstance(quantity_change, bool)
+            or quantity_change == 0):
         return False, "Quantity change must be a non-zero integer"
 
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        # Get the current quantity
-        cursor.execute(
-            """
-            SELECT quantity
-            FROM Medicines
-            WHERE medicine_id = ?
-            """,
-            (medicine_id,)
-        )
-
-        medicine = cursor.fetchone()
-        
-        if medicine is None:
-            return False, "Medicine not found"
-
-        current_quantity = medicine[0]
-        new_quantity = current_quantity + quantity_change
-
-        # Prevent negative stock
-        if new_quantity < 0:
-            return False, "Not enough stock available"
-
-        # Update the medicine quantity
         cursor.execute(
             """
             UPDATE Medicines
-            SET quantity = ?
-            WHERE medicine_id = ?
+            SET quantity = quantity + ?
+            WHERE medicine_id = ? AND quantity + ? >= 0
             """,
-            (new_quantity, medicine_id)
+            (quantity_change, medicine_id, quantity_change)
         )
+
+        if cursor.rowcount == 0:
+            cursor.execute(
+                "SELECT medicine_id FROM Medicines WHERE medicine_id = ?",
+                (medicine_id,)
+            )
+            if cursor.fetchone() is None:
+                return False, "Medicine not found"
+            return False, "Not enough stock available"
 
         conn.commit()
         return True, "Stock updated successfully"

@@ -4,9 +4,7 @@ from datetime import date, timedelta
 from auth import get_connection
 
 def connect_db():
-    conn = sqlite3.connect("pharmacy.db")
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    return get_connection()
 
 def get_total_sales():
     conn = connect_db()

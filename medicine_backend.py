@@ -1,5 +1,6 @@
 
 import sqlite3
+from datetime import datetime
 from auth import get_connection #importing the connection function
 
 
@@ -7,19 +8,24 @@ from auth import get_connection #importing the connection function
 def add_medicine(medicine_name, category_id, price, quantity,
                  min_quantity=10, expiry_date=None):
 
-    if not medicine_name or not category_id:# make sure that the name & category is not empty
+    if not medicine_name or not category_id:
         return False, "Medicine name and category are required"
 
-    if price <= 0:
-        return False, "Price must be greater than zero"
+    if price < 0:
+        return False, "Price must be zero or greater"
 
     if quantity < 0 or min_quantity < 0:
         return False, "Quantity cannot be negative"
 
-    conn = get_connection()  #connection to database
+    try:
+        datetime.strptime(expiry_date, "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return False, "Enter expiry date as YYYY-MM-DD"
+
+    conn = get_connection()
     cursor = conn.cursor()
 
-    try: #adding a new medicine in the medicines table
+    try:
         cursor.execute(
             """
             INSERT INTO Medicines
@@ -40,7 +46,6 @@ def add_medicine(medicine_name, category_id, price, quantity,
 
     finally:
         conn.close()
-
 
 # 2. View All Medicines
 def get_all_medicines():
@@ -92,19 +97,21 @@ def update_medicine(medicine_id, medicine_name, category_id, price,
     if not medicine_name or not category_id:
         return False, "Medicine name and category are required"
 
-    if price <= 0:
-        return False, "Price must be greater than zero"
+    if price < 0:
+        return False, "Price must be zero or greater"
 
     if quantity < 0 or min_quantity < 0:
         return False, "Quantity cannot be negative"
+
+    try:
+        datetime.strptime(expiry_date, "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return False, "Enter expiry date as YYYY-MM-DD"
 
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        #  UPDATE Medicines: edit the data in the tables
-        # SET: select the columns the needs editing
-        # WHERE medicine_id = ?: edit the the medicine that has this id onlyyyy
         cursor.execute(
             """
             UPDATE Medicines
@@ -120,11 +127,11 @@ def update_medicine(medicine_id, medicine_name, category_id, price,
              min_quantity, expiry_date, medicine_id)
         )
 
-        if cursor.rowcount == 0:  # rowcount: shows the number of edited columns
-            conn.rollback() #if 0 then there is no medicine founf=d with this id
+        if cursor.rowcount == 0:
+            conn.rollback()
             return False, "Medicine not found"
 
-        conn.commit() #if the medicine is found ,save changes
+        conn.commit()
         return True, "Medicine updated successfully"
 
     except sqlite3.Error:
@@ -133,8 +140,7 @@ def update_medicine(medicine_id, medicine_name, category_id, price,
 
     finally:
         conn.close()
-
-
+        
 # 5. Delete Medicine
 def delete_medicine(medicine_id):
 
