@@ -1,7 +1,7 @@
 import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, StatCard, DataTable, Badge, page_header
-from backend import sample_data as data
+from services import data_service as data
 
 
 class DashboardPage(ctk.CTkFrame):
@@ -33,26 +33,13 @@ class DashboardPage(ctk.CTkFrame):
         ctk.CTkLabel(sales.body, text="Recent Sales", font=F_HEADING, text_color=TEXT).pack(anchor="w", padx=20, pady=(16, 8))
         table = DataTable(sales.body, ["Invoice", "Date", "Total"], [2, 2, 2])
         table.pack(fill="both", expand=True, padx=16, pady=(0, 14))
-        table.set_rows([(inv, d, f"{t:,} EGP") for inv, d, t in data.get_recent_sales()])
+        table.set_rows([(inv, day, f"{total:,} EGP") for inv, day, total in data.get_recent_sales()])
 
         alerts = Card(lower)
         alerts.grid(row=0, column=1, sticky="nsew", padx=6)
         ctk.CTkLabel(alerts.body, text="Stock Alerts", font=F_HEADING, text_color=TEXT).pack(anchor="w", padx=20, pady=(16, 8))
-        for text, label, kind in self.collect_alerts()[:7]:
+        for text, label, kind in data.get_alert_items()[:7]:
             line = ctk.CTkFrame(alerts.body, fg_color="transparent")
             line.pack(fill="x", padx=20, pady=4)
             ctk.CTkLabel(line, text=text, font=F_BODY, text_color=TEXT).pack(side="left")
             Badge(line, label, kind).pack(side="right")
-
-    @staticmethod
-    def collect_alerts():
-        out = []
-        for name, _, _, _, stock, minimum in data.get_medicines():
-            label, kind = data.stock_status(stock, minimum)
-            if kind != "ok":
-                out.append((name, label, kind))
-        for name, batch, _, _, _, days in data.get_inventory():
-            label, kind = data.expiry_status(days)
-            if kind != "ok":
-                out.append((f"{name} ({batch})", label, kind))
-        return out

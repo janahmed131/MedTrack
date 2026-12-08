@@ -6,7 +6,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 from gui.theme import *
 from gui.components import Card, page_header
-from backend import sample_data as data
+from services import data_service as data
 
 REPORTS = ["Daily Sales", "Monthly Sales", "Purchases", "Top Selling", "Inventory"]
 PALETTE = ["#2A9D8F", "#4A86C5", "#E0A030", "#D1707A", "#8E7CC3", "#6BBF8A"]

@@ -1,7 +1,7 @@
 import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Badge, DataTable, page_header
-from backend import sample_data as data
+from services import data_service as data
 
 
 class AlertsPage(ctk.CTkFrame):
@@ -19,24 +19,19 @@ class AlertsPage(ctk.CTkFrame):
         main.grid_columnconfigure(0, weight=1)
         main.grid_rowconfigure((0, 1), weight=1, uniform="r")
 
-        # ---- low stock
+        # ---- low stock   (Backend/inventory_backend.get_low_stock_medicines)
         low = Card(main)
         low.grid(row=0, column=0, sticky="nsew", padx=6, pady=(0, 8))
         ctk.CTkLabel(low.body, text="Low-stock medicines", font=F_HEADING, text_color=TEXT).pack(anchor="w", padx=20, pady=(14, 6))
         t1 = DataTable(low.body, ["Medicine", "Current stock", "Minimum stock", "Status"], [3, 2, 2, 2])
         t1.pack(fill="both", expand=True, padx=16, pady=(0, 12))
-        rows = []
-        for name, _, _, _, stock, minimum in data.get_medicines():
-            status = data.stock_status(stock, minimum)
-            if status[1] != "ok":
-                rows.append((name, stock, minimum, status))
-        t1.set_rows(rows)
+        t1.set_rows([(name, qty, minimum, data.stock_status(qty, minimum)) for _, name, qty, minimum in data.get_low_stock()])
 
-        # ---- expiry
+        # ---- expiry: every medicine, closest expiry first
         exp = Card(main)
         exp.grid(row=1, column=0, sticky="nsew", padx=6, pady=(8, 0))
         ctk.CTkLabel(exp.body, text="Expiry watch", font=F_HEADING, text_color=TEXT).pack(anchor="w", padx=20, pady=(14, 6))
-        t2 = DataTable(exp.body, ["Medicine", "Batch", "Expiry date", "Days remaining", "Status"], [3, 1, 2, 2, 2])
+        t2 = DataTable(exp.body, ["Medicine", "Expiry date", "Days remaining", "Status"], [3, 2, 2, 2])
         t2.pack(fill="both", expand=True, padx=16, pady=(0, 12))
-        t2.set_rows([(n, b, e.strftime("%d/%m/%Y"), d if d >= 0 else "—", data.expiry_status(d))
-                     for n, b, _, _, e, d in sorted(data.get_inventory(), key=lambda r: r[5])])
+        t2.set_rows([(name, expiry.strftime("%d/%m/%Y"), days if days >= 0 else "—", data.expiry_status(days))
+                     for _, name, _, _, _, expiry, days in sorted(data.get_inventory(), key=lambda r: r[6])])

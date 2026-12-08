@@ -1,10 +1,9 @@
 import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Btn, TextEntry, DataTable, FormDialog, confirm, page_header
-from backend import sample_data as data
+from services import data_service as data
 
-FIELDS = [("Supplier name", "entry"), ("Contact person", "entry"), ("Phone", "entry"),
-          ("Email", "entry"), ("City", "entry")]
+FIELDS = [("Supplier name", "entry"), ("Phone (11 digits)", "entry"), ("Address", "entry")]
 
 
 class SupplierPage(ctk.CTkFrame):
@@ -30,7 +29,7 @@ class SupplierPage(ctk.CTkFrame):
 
         left = Card(main)
         left.grid(row=0, column=0, sticky="nsew", padx=6)
-        self.table = DataTable(left.body, ["Supplier", "Contact", "Phone", "City"], [3, 2, 2, 2], on_select=self.show_details)
+        self.table = DataTable(left.body, ["Supplier", "Phone", "Address"], [3, 2, 4], on_select=self.show_details)
         self.table.pack(fill="both", expand=True, padx=16, pady=16)
 
         # ---- details panel
@@ -41,46 +40,60 @@ class SupplierPage(ctk.CTkFrame):
                                    fg_color=PRIMARY_SOFT, text_color=PRIMARY, font=(FONT, 28, "bold"))
         self.avatar.pack(pady=6)
         self.detail = {}
-        for key in ("Name", "Contact", "Phone", "Email", "City"):
+        for key in ("Name", "Phone", "Address"):
             ctk.CTkLabel(right.body, text=key, font=F_SMALL, text_color=MUTED, anchor="w").pack(fill="x", padx=22, pady=(10, 0))
-            lbl = ctk.CTkLabel(right.body, text="—", font=F_BOLD, text_color=TEXT, anchor="w", wraplength=190)
+            lbl = ctk.CTkLabel(right.body, text="—", font=F_BOLD, text_color=TEXT, anchor="w", wraplength=190, justify="left")
             lbl.pack(fill="x", padx=22)
             self.detail[key] = lbl
         self.refresh()
 
     def refresh(self):
-        q = self.search.get().lower()
-        self.table.set_rows([(n, c, p, city) for n, p, e, city, c in data.get_suppliers() if q in n.lower()])
+        q, rows, ids = self.search.get().lower(), [], []
+        for sid, name, phone, address in data.get_suppliers():
+            if q in name.lower():
+                rows.append((name, phone, address))
+                ids.append(sid)
+        self.table.set_rows(rows, ids)
 
     def show_details(self, row):
-        name, contact, phone, city = row
-        s = next(x for x in data.get_suppliers() if x[0] == name)
+        name, phone, address = row
         self.avatar.configure(text=name[0])
-        for key, value in zip(("Name", "Contact", "Phone", "Email", "City"), (s[0], s[4], s[1], s[2], s[3])):
+        for key, value in zip(("Name", "Phone", "Address"), (name, phone, address or "—")):
             self.detail[key].configure(text=value)
 
     def add(self):
         def save(d):
-            data.add_supplier([d["Supplier name"], d["Phone"], d["Email"], d["City"], d["Contact person"]])
+            ok, msg = data.add_supplier(d["Supplier name"], d["Phone (11 digits)"], d["Address"])   # Backend/suppliers_backend.py
+            if not ok:
+                return msg
             self.refresh()
-            self.app.toast("Supplier added successfully")
+            self.app.toast(msg)
         FormDialog(self, "Add Supplier", FIELDS, save)
 
     def edit(self):
-        if not self.table.selected:
+        sid = self.table.selected_id
+        if sid is None:
             return self.app.toast("Select a supplier first", "warn")
-        old = next(x for x in data.get_suppliers() if x[0] == self.table.selected[0])
+        old = next(s for s in data.get_suppliers() if s[0] == sid)
 
         def save(d):
-            data.update_supplier(old[0], [d["Supplier name"], d["Phone"], d["Email"], d["City"], d["Contact person"]])
+            ok, msg = data.update_supplier(sid, d["Supplier name"], d["Phone (11 digits)"], d["Address"])
+            if not ok:
+                return msg
             self.refresh()
-            self.app.toast("Supplier updated")
+            self.app.toast(msg)
         FormDialog(self, "Edit Supplier", FIELDS, save,
-                   {"Supplier name": old[0], "Contact person": old[4], "Phone": old[1], "Email": old[2], "City": old[3]})
+                   {"Supplier name": old[1], "Phone (11 digits)": old[2], "Address": old[3]})
 
     def delete(self):
-        if not self.table.selected:
+        if not self.app.is_admin():
+            return self.app.toast("Only an Admin can delete suppliers", "warn")
+        sid = self.table.selected_id
+        if sid is None:
             return self.app.toast("Select a supplier first", "warn")
-        name = self.table.selected[0]
-        confirm(self, f"Delete supplier “{name}”?",
-                lambda: (data.delete_supplier(name), self.refresh(), self.app.toast("Supplier deleted", "danger")))
+
+        def do_delete():
+            ok, msg = data.delete_supplier(sid)
+            self.refresh()
+            self.app.toast(msg, "danger" if ok else "warn")
+        confirm(self, f"Delete supplier “{self.table.selected[0]}”?", do_delete)

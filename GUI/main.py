@@ -1,8 +1,11 @@
 """
 MedTrack - Pharmacy Management System
-Run with:   python main.py        (login: admin / 1234)
+Run with:   python GUI/main.py     (login with an account from the Users table, e.g. Judy / Judy@123)
 """
 import customtkinter as ctk
+
+from services import data_service as data
+data.ensure_database()                    # creates data/medtrack.db if it does not exist yet
 
 from gui.theme import *
 from gui.components import logo_image, toast as show_toast
@@ -25,6 +28,9 @@ NAV = [("Dashboard", "🏠", DashboardPage), ("Medicines", "💊", MedicinePage)
        ("Alerts", "🔔", AlertsPage), ("Reports", "📊", ReportsPage)]
 
 
+ADMIN_ONLY = {"Purchases"}                # screens hidden from Pharmacist accounts
+
+
 class MedTrackApp(ctk.CTk):
     def __init__(self):
         super().__init__(fg_color=BG)
@@ -32,6 +38,7 @@ class MedTrackApp(ctk.CTk):
         self.geometry("1280x780")
         self.minsize(1120, 700)
         self.shell, self.page, self.current, self.nav_buttons = None, None, None, {}
+        self.user = None                              # logged-in user: {"user_id", "username", "role"}
         self.show_login()
         self.fade_in()
 
@@ -48,15 +55,24 @@ class MedTrackApp(ctk.CTk):
     def toast(self, message, kind="ok"):
         show_toast(self, message, kind)
 
+    def is_admin(self):
+        return data.is_admin(self.user)
+
+    def visible_nav(self):
+        """Menu items this user may see (Pharmacists do not get Purchases)."""
+        return [item for item in NAV if self.is_admin() or item[0] not in ADMIN_ONLY]
+
     # ------------------------------------------------ login <-> main shell
     def show_login(self):
         if self.shell:
             self.shell.destroy()
             self.shell = None
+        self.user, self.page = None, None
         self.login = LoginPage(self, self.start_session)
         self.login.pack(fill="both", expand=True)
 
-    def start_session(self):
+    def start_session(self, user):
+        self.user = user
         self.login.destroy()
         self.shell = ctk.CTkFrame(self, fg_color="transparent")
         self.shell.pack(fill="both", expand=True)
@@ -81,7 +97,7 @@ class MedTrackApp(ctk.CTk):
 
         ctk.CTkLabel(side, text="MENU", font=(FONT, 10, "bold"), text_color="#7FA9A6").pack(anchor="w", padx=26, pady=(0, 6))
         self.nav_buttons = {}
-        for name, icon, _ in NAV:
+        for name, icon, _ in self.visible_nav():
             b = ctk.CTkButton(side, text=f"  {icon}   {name}", anchor="w", height=44, corner_radius=10,
                               fg_color="transparent", hover_color=SIDEBAR_HOVER, text_color=SIDEBAR_TEXT,
                               font=F_BODY, command=lambda n=name: self.goto(n))
@@ -94,7 +110,8 @@ class MedTrackApp(ctk.CTk):
                       command=self.show_login).pack(side="bottom", fill="x", padx=14, pady=(2, 18))
         user = ctk.CTkFrame(side, fg_color=SIDEBAR_HOVER, corner_radius=12)
         user.pack(side="bottom", fill="x", padx=14, pady=6)
-        ctk.CTkLabel(user, text="👤  Admin Pharmacist", font=F_BODY, text_color="white").pack(padx=14, pady=10, anchor="w")
+        ctk.CTkLabel(user, text=f"👤  {self.user['username']}", font=F_BOLD, text_color="white").pack(padx=14, pady=(10, 0), anchor="w")
+        ctk.CTkLabel(user, text=f"      {self.user['role']}", font=F_SMALL, text_color=SIDEBAR_TEXT).pack(padx=14, pady=(0, 10), anchor="w")
         self.theme_switch = ctk.CTkSwitch(side, text="Dark mode", command=self.toggle_theme, font=F_SMALL,
                                           text_color=SIDEBAR_TEXT, progress_color=PRIMARY)
         self.theme_switch.pack(side="bottom", anchor="w", padx=24, pady=10)

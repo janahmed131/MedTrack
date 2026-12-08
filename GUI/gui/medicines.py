@@ -1,10 +1,25 @@
+from datetime import date
 import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Btn, TextEntry, Dropdown, DataTable, FormDialog, confirm, page_header
-from backend import sample_data as data
+from services import data_service as data
 
-FIELDS = [("Medicine name", "entry"), ("Category", "combo", data.CATEGORIES),
-          ("Manufacturer", "entry"), ("Selling price", "entry"), ("Minimum stock", "entry")]
+EXPIRY_LABEL = "Expiry date (YYYY-MM-DD)"
+
+
+def form_fields():
+    return [("Medicine name", "entry"), ("Category", "combo", data.get_category_names()),
+            ("Selling price", "entry"), ("Quantity in stock", "entry"),
+            ("Minimum stock", "entry"), (EXPIRY_LABEL, "entry")]
+
+
+def read_form(d):
+    """Turns the form text into the values the backend expects (or None if a number is invalid)."""
+    try:
+        return (d["Medicine name"], d["Category"], float(d["Selling price"]),
+                int(d["Quantity in stock"]), int(d["Minimum stock"]), d[EXPIRY_LABEL])
+    except ValueError:
+        return None
 
 
 class MedicinePage(ctk.CTkFrame):
@@ -18,7 +33,7 @@ class MedicinePage(ctk.CTkFrame):
         self.search = TextEntry(bar, "🔍  Search medicine…", width=280)
         self.search.pack(side="left")
         self.search.bind("<KeyRelease>", lambda e: self.refresh())
-        self.category = Dropdown(bar, ["All categories"] + data.CATEGORIES, lambda v: self.refresh())
+        self.category = Dropdown(bar, ["All categories"] + data.get_category_names(), lambda v: self.refresh(), width=200)
         self.category.pack(side="left", padx=10)
         Btn(bar, "＋ Add Medicine", self.add, width=150).pack(side="right")
         Btn(bar, "Edit", self.edit, kind="info", width=90).pack(side="right", padx=8)
@@ -26,55 +41,62 @@ class MedicinePage(ctk.CTkFrame):
 
         card = Card(self)
         card.pack(fill="both", expand=True, padx=30, pady=(0, 26))
-        self.table = DataTable(card.body, ["Medicine", "Category", "Manufacturer", "Price", "Stock", "Status"],
-                               [3, 2, 2, 2, 1, 2])
+        self.table = DataTable(card.body, ["Medicine", "Category", "Price", "Stock", "Expiry", "Status"], [3, 2, 1, 1, 2, 2])
         self.table.pack(fill="both", expand=True, padx=16, pady=16)
         self.refresh()
 
     def refresh(self):
-        q, cat, rows = self.search.get().lower(), self.category.get(), []
-        for name, c, maker, price, stock, minimum in data.get_medicines():
+        q, cat, rows, ids = self.search.get().lower(), self.category.get(), [], []
+        for mid, name, c, price, stock, minimum, expiry in data.get_medicines():
             if q and q not in name.lower():
                 continue
             if cat != "All categories" and c != cat:
                 continue
-            rows.append((name, c, maker, f"{price:g} EGP", stock, data.stock_status(stock, minimum)))
-        self.table.set_rows(rows)
+            status = ("Expired", "danger") if expiry < date.today().isoformat() else data.stock_status(stock, minimum)
+            rows.append((name, c, f"{price:g} EGP", stock, data.fmt_date(expiry), status))
+            ids.append(mid)
+        self.table.set_rows(rows, ids)
 
-    # ---------- actions (later: replace data.* with real backend calls)
     def add(self):
         def save(d):
-            try:
-                row = [d["Medicine name"], d["Category"], d["Manufacturer"],
-                       float(d["Selling price"]), 0, int(d["Minimum stock"])]
-            except ValueError:
-                return "Price and minimum stock must be numbers"
-            data.add_medicine(row)
+            values = read_form(d)
+            if values is None:
+                return "Price, quantity and minimum stock must be numbers"
+            ok, msg = data.add_medicine(*values)            # Backend/medicine_backend.py
+            if not ok:
+                return msg
             self.refresh()
-            self.app.toast("Medicine added successfully")
-        FormDialog(self, "Add Medicine", FIELDS, save)
+            self.app.toast(msg)
+        FormDialog(self, "Add Medicine", form_fields(), save)
 
     def edit(self):
-        if not self.table.selected:
+        mid = self.table.selected_id
+        if mid is None:
             return self.app.toast("Select a medicine first", "warn")
-        old = next(m for m in data.get_medicines() if m[0] == self.table.selected[0])
+        old = next(m for m in data.get_medicines() if m[0] == mid)
 
         def save(d):
-            try:
-                row = [d["Medicine name"], d["Category"], d["Manufacturer"],
-                       float(d["Selling price"]), old[4], int(d["Minimum stock"])]
-            except ValueError:
-                return "Price and minimum stock must be numbers"
-            data.update_medicine(old[0], row)
+            values = read_form(d)
+            if values is None:
+                return "Price, quantity and minimum stock must be numbers"
+            ok, msg = data.update_medicine(mid, *values)
+            if not ok:
+                return msg
             self.refresh()
-            self.app.toast("Medicine updated")
-        values = {"Medicine name": old[0], "Category": old[1], "Manufacturer": old[2],
-                  "Selling price": f"{old[3]:g}", "Minimum stock": old[5]}
-        FormDialog(self, "Edit Medicine", FIELDS, save, values)
+            self.app.toast(msg)
+        FormDialog(self, "Edit Medicine", form_fields(), save,
+                   {"Medicine name": old[1], "Category": old[2], "Selling price": f"{old[3]:g}",
+                    "Quantity in stock": old[4], "Minimum stock": old[5], EXPIRY_LABEL: old[6]})
 
     def delete(self):
-        if not self.table.selected:
+        if not self.app.is_admin():
+            return self.app.toast("Only an Admin can delete medicines", "warn")
+        mid = self.table.selected_id
+        if mid is None:
             return self.app.toast("Select a medicine first", "warn")
-        name = self.table.selected[0]
-        confirm(self, f"Delete “{name}” from the catalog?",
-                lambda: (data.delete_medicine(name), self.refresh(), self.app.toast("Medicine deleted", "danger")))
+
+        def do_delete():
+            ok, msg = data.delete_medicine(mid)
+            self.refresh()
+            self.app.toast(msg, "danger" if ok else "warn")
+        confirm(self, f"Delete “{self.table.selected[0]}” from the catalog?", do_delete)

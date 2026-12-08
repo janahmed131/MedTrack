@@ -1,9 +1,7 @@
 import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Btn, TextEntry, logo_image
-
-# Temporary credentials. Later: call backend authentication here.
-USERNAME, PASSWORD = "admin", "1234"
+from services import data_service as data
 
 
 class LoginPage(ctk.CTkFrame):
@@ -47,7 +45,6 @@ class LoginPage(ctk.CTkFrame):
         self.error = ctk.CTkLabel(form, text="", font=F_SMALL, text_color=DANGER)
         self.error.pack(pady=(10, 4))
         Btn(form, "Sign in", self.submit, width=320).pack()
-        ctk.CTkLabel(form, text="Demo account:  admin / 1234", font=F_SMALL, text_color=MUTED).pack(pady=(14, 0))
 
         self.user.bind("<Return>", lambda e: self.submit())
         self.password.bind("<Return>", lambda e: self.submit())
@@ -57,7 +54,8 @@ class LoginPage(ctk.CTkFrame):
         self.password.configure(show="" if self.password.cget("show") else "•")
 
     def submit(self):
-        if self.user.get() == USERNAME and self.password.get() == PASSWORD:
-            self.on_login()
+        ok, result = data.login(self.user.get(), self.password.get())   # Backend/auth.py
+        if ok:
+            self.on_login(result)              # result = {"user_id", "username", "role"}
         else:
-            self.error.configure(text="Incorrect username or password")
+            self.error.configure(text=result)

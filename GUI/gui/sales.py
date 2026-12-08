@@ -1,16 +1,16 @@
 from datetime import datetime
+from datetime import date
 import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Btn, TextEntry, DataTable, Dialog, page_header
-from backend import sample_data as data
+from services import data_service as data
 
 
 class SalesPage(ctk.CTkFrame):
     def __init__(self, parent, app):
         super().__init__(parent, fg_color="transparent")
         self.app = app
-        self.cart = {}                         # medicine name -> [qty, unit price]
-        self.chosen = None                     # medicine row selected on the left
+        self.cart = {}                         # medicine_id -> [name, qty, unit price]
         page_header(self, "New Sale", "Pick medicines, fill the cart and print the invoice")
 
         main = ctk.CTkFrame(self, fg_color="transparent")
@@ -26,7 +26,7 @@ class SalesPage(ctk.CTkFrame):
         self.search = TextEntry(left.body, "🔍  Search medicine…", width=300)
         self.search.pack(anchor="w", padx=20)
         self.search.bind("<KeyRelease>", lambda e: self.refresh_medicines())
-        self.medicines = DataTable(left.body, ["Medicine", "Price", "Stock"], [3, 1, 1], on_select=self.choose)
+        self.medicines = DataTable(left.body, ["Medicine", "Price", "Stock"], [3, 1, 1])
         self.medicines.pack(fill="both", expand=True, padx=16, pady=12)
         add = ctk.CTkFrame(left.body, fg_color="transparent")
         add.pack(fill="x", padx=20, pady=(0, 18))
@@ -57,13 +57,14 @@ class SalesPage(ctk.CTkFrame):
 
     # ---------- left side
     def refresh_medicines(self):
-        q = self.search.get().lower()
-        self.medicines.set_rows([(n, f"{p:g} EGP", data.stock_status(s, mn) if s == 0 else s)
-                                 for n, c, m, p, s, mn in data.get_medicines() if q in n.lower()])
-        self.chosen = None
-
-    def choose(self, row):
-        self.chosen = row[0]
+        q, rows, ids, today = self.search.get().lower(), [], [], date.today().isoformat()
+        for mid, name, _, price, stock, _, expiry in data.get_medicines():
+            if q not in name.lower():
+                continue
+            shown = ("Expired", "danger") if expiry < today else ("Out", "danger") if stock == 0 else stock
+            rows.append((name, f"{price:g} EGP", shown))
+            ids.append(mid)
+        self.medicines.set_rows(rows, ids)
 
     def _qty(self):
         try:
@@ -71,56 +72,68 @@ class SalesPage(ctk.CTkFrame):
             assert q > 0
             return q
         except (ValueError, AssertionError):
-            self.app.toast("Quantity must be a positive number", "danger")
+            self.app.toast("Quantity must be a positive whole number", "danger")
 
     def add_to_cart(self):
-        if not self.chosen:
+        mid = self.medicines.selected_id
+        if mid is None:
             return self.app.toast("Select a medicine first", "warn")
         qty = self._qty()
         if not qty:
             return
-        med = next(m for m in data.get_medicines() if m[0] == self.chosen)
-        already = self.cart.get(med[0], [0, med[3]])[0]
-        if already + qty > med[4]:
-            return self.app.toast(f"Only {med[4]} in stock", "danger")
-        self.cart[med[0]] = [already + qty, med[3]]
+        med = next(m for m in data.get_medicines() if m[0] == mid)
+        wanted = self.cart.get(mid, [med[1], 0, med[3]])[1] + qty
+        ok, msg = data.check_availability(mid, wanted)          # Backend/inventory_backend.py (stock + expiry check)
+        if not ok:
+            return self.app.toast(msg, "danger")
+        self.cart[mid] = [med[1], wanted, med[3]]
         self.refresh_cart()
 
     # ---------- cart
     def refresh_cart(self):
-        self.cart_table.set_rows([(n, q, f"{p:g}", f"{q * p:,.0f} EGP") for n, (q, p) in self.cart.items()])
-        self.total.configure(text=f"{sum(q * p for q, p in self.cart.values()):,.0f} EGP")
+        self.cart_table.set_rows([(n, q, f"{p:g}", f"{q * p:,.0f} EGP") for n, q, p in self.cart.values()],
+                                 ids=list(self.cart))
+        self.total.configure(text=f"{sum(q * p for _, q, p in self.cart.values()):,.0f} EGP")
 
     def remove_item(self):
-        if not self.cart_table.selected:
+        if self.cart_table.selected_id is None:
             return self.app.toast("Select a cart item first", "warn")
-        self.cart.pop(self.cart_table.selected[0], None)
+        self.cart.pop(self.cart_table.selected_id, None)
         self.refresh_cart()
 
     def update_qty(self):
-        if not self.cart_table.selected:
+        mid = self.cart_table.selected_id
+        if mid is None:
             return self.app.toast("Select a cart item first", "warn")
         qty = self._qty()
-        if qty:
-            self.cart[self.cart_table.selected[0]][0] = qty
-            self.refresh_cart()
+        if not qty:
+            return
+        ok, msg = data.check_availability(mid, qty)
+        if not ok:
+            return self.app.toast(msg, "danger")
+        self.cart[mid][1] = qty
+        self.refresh_cart()
 
     def complete(self):
         if not self.cart:
             return self.app.toast("The cart is empty", "warn")
-        items = [(n, q, q * p) for n, (q, p) in self.cart.items()]
-        number = data.save_sale(items)
-        self.show_invoice(number, items)
+        ok, result = data.save_sale(self.app.user["user_id"],
+                                    [(mid, q, p) for mid, (_, q, p) in self.cart.items()])   # Backend/sales_backend.py
+        if not ok:
+            return self.app.toast(result, "danger")
+        items = [(n, q, q * p) for n, q, p in self.cart.values()]
+        self.show_invoice(data.invoice_no(result), items)
         self.cart = {}
         self.refresh_cart()
         self.refresh_medicines()
-        self.app.toast(f"Sale {number} completed")
+        self.app.toast(f"Sale {data.invoice_no(result)} completed")
 
     # ---------- invoice preview
     def show_invoice(self, number, items):
         d = Dialog(self, "Invoice")
         lines = ["      MEDTRACK PHARMACY", "=" * 34,
-                 f"Invoice: {number}", datetime.now().strftime("Date:    %d/%m/%Y  %H:%M"), "-" * 34]
+                 f"Invoice: {number}", datetime.now().strftime("Date:    %d/%m/%Y  %H:%M"),
+                 f"Cashier: {self.app.user['username']}", "-" * 34]
         for name, qty, total in items:
             lines.append(f"{name[:18]:<18} x{qty:<3}{total:>8,.0f}")
         lines += ["-" * 34, f"{'TOTAL':<22}{sum(i[2] for i in items):>8,.0f} EGP", "=" * 34, "   Thank you. Get well soon!"]

@@ -148,6 +148,7 @@ class DataTable(ctk.CTkFrame):
         self.on_select = on_select
         self.weights = weights or [1] * len(columns)
         self.selected = None             # list of values of the selected row
+        self.selected_id = None          # hidden database id of the selected row (if ids were given)
         self._sel_row = None
         self._rows = []
 
@@ -164,10 +165,11 @@ class DataTable(ctk.CTkFrame):
         for i, w in enumerate(self.weights):
             frame.grid_columnconfigure(i, weight=w, uniform="col")
 
-    def set_rows(self, rows):
+    def set_rows(self, rows, ids=None):
+        """rows = list of tuples to show;  ids = optional database id for each row (not shown)."""
         for r in self._rows:
             r.destroy()
-        self._rows, self._sel_row, self.selected = [], None, None
+        self._rows, self._sel_row, self.selected, self.selected_id = [], None, None, None
         if not rows:
             empty = ctk.CTkLabel(self.body, text="Nothing to show", text_color=MUTED, font=F_BODY)
             empty.pack(pady=30)
@@ -176,6 +178,7 @@ class DataTable(ctk.CTkFrame):
             row = ctk.CTkFrame(self.body, fg_color=ROW_ALT if n % 2 else CARD, corner_radius=8, height=40)
             row._row_bg = ROW_ALT if n % 2 else CARD
             row._row_vals = [v[0] if isinstance(v, tuple) else v for v in values]
+            row._row_id = ids[n] if ids else None
             row.pack(fill="x", pady=1)
             self._configure_columns(row)
             for i, v in enumerate(values):
@@ -205,7 +208,7 @@ class DataTable(ctk.CTkFrame):
     def _select(self, row):
         if self._sel_row is not None and self._sel_row.winfo_exists():
             self._sel_row.configure(fg_color=self._sel_row._row_bg)
-        self._sel_row, self.selected = row, row._row_vals
+        self._sel_row, self.selected, self.selected_id = row, row._row_vals, row._row_id
         row.configure(fg_color=ROW_SEL)
         if self.on_select:
             self.on_select(row._row_vals)
