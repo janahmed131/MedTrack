@@ -1,9 +1,11 @@
 import sqlite3
 from datetime import date, timedelta
 from database.database import get_connection
+from Backend.roles_backend import has_role
 
-
-def get_total_sales():
+def get_total_sales(user_id):
+    if not has_role(user_id, "admin"):
+        return False
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -16,7 +18,9 @@ def get_total_sales():
         conn.close()
 
 
-def get_total_purchases():
+def get_total_purchases(user_id):
+    if not has_role(user_id, "admin"):
+        return False
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -29,7 +33,7 @@ def get_total_purchases():
         conn.close()
 
 
-def get_sales_count():
+def get_sales_count(user_id):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -39,8 +43,10 @@ def get_sales_count():
         conn.close()
 
 
-def get_purchases_count():
+def get_purchases_count(user_id):
     conn = get_connection()
+    if not has_role(user_id, "admin"):
+        return False
     try:
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM Purchases")
@@ -49,8 +55,10 @@ def get_purchases_count():
         conn.close()
 
 
-def get_best_selling_medicines():
+def get_best_selling_medicines(user_id):
     conn = get_connection()
+    if not has_role(user_id, "admin"):
+        return False
     try:
         cursor = conn.cursor()
         cursor.execute("""

@@ -17,6 +17,8 @@ class DashboardPage(ctk.CTkFrame):
                  ("Today's Sales", s["today_sales"], "💰", "info", " EGP"),
                  ("Low Stock", s["low_stock"], "📉", "warn", ""),
                  ("Near Expiry", s["near_expiry"], "⏳", "danger", "")]
+        if not app.is_admin():           # the money total is for admins only
+            stats = [x for x in stats if x[0] != "Today's Sales"]
         for i, (title, value, icon, kind, suffix) in enumerate(stats):
             row.grid_columnconfigure(i, weight=1, uniform="stat")
             StatCard(row, title, value, icon, kind, suffix).grid(row=0, column=i, sticky="ew", padx=6)

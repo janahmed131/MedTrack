@@ -16,20 +16,22 @@ class ReportsPage(ctk.CTkFrame):
     def __init__(self, parent, app):
         super().__init__(parent, fg_color="transparent")
         page_header(self, "Reports", "Sales, purchases and inventory at a glance")
-        seg = ctk.CTkSegmentedButton(self, values=REPORTS, command=self.show, height=38, font=F_BOLD,
+        # pharmacists only see the inventory report (no financial data)
+        reports = REPORTS if app.is_admin() else ["Inventory"]
+        seg = ctk.CTkSegmentedButton(self, values=reports, command=self.show, height=38, font=F_BOLD,
                                selected_color=PRIMARY, selected_hover_color=PRIMARY_HOVER,
                                unselected_color=CARD, unselected_hover_color=ROW_HOVER,
                                text_color=TEXT, fg_color=CARD)
         seg.pack(anchor="w", padx=30, pady=(0, 12))
-        seg.set("Daily Sales")
+        seg.set(reports[0])
         card = Card(self)
         card.pack(fill="both", expand=True, padx=30, pady=(0, 26))
         self.summary = ctk.CTkFrame(card.body, fg_color="transparent")
         self.summary.pack(fill="x", padx=20, pady=(16, 0))
         self.chart_area = ctk.CTkFrame(card.body, fg_color="transparent")
         self.chart_area.pack(fill="both", expand=True, padx=12, pady=12)
-        self.show("Daily Sales")
-
+        self.show(reports[0])
+        
     def show(self, name):
         labels, values, unit = data.get_report(name)
         for w in self.summary.winfo_children() + self.chart_area.winfo_children():

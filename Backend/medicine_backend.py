@@ -2,12 +2,13 @@
 import sqlite3
 from datetime import datetime
 from database.database import get_connection #importing the connection function
-
+from Backend.roles_backend import has_role
 
 # 1. Add Medicine
-def add_medicine(medicine_name, category_id, price, quantity,
+def add_medicine(user_id,medicine_name, category_id, price, quantity,
                  min_quantity=10, expiry_date=None):
-
+    if not has_role(user_id, "admin"):
+        return False
     if not medicine_name or not category_id:
         return False, "Medicine name and category are required"
 
@@ -92,8 +93,9 @@ def search_medicine(medicine_name):
 
 # 4. Update Medicine
 def update_medicine(medicine_id, medicine_name, category_id, price,
-                    quantity, min_quantity, expiry_date):
-
+                    quantity, min_quantity, expiry_date,user_id):
+    if not has_role(user_id, "admin"):
+        return False
     if not medicine_name or not category_id:
         return False, "Medicine name and category are required"
 
@@ -142,8 +144,9 @@ def update_medicine(medicine_id, medicine_name, category_id, price,
         conn.close()
         
 # 5. Delete Medicine
-def delete_medicine(medicine_id):
-
+def delete_medicine(medicine_id,user_id):
+    if not has_role(user_id, "admin"):
+        return False
     conn = get_connection()
     cursor = conn.cursor()
 

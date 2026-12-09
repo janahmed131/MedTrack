@@ -2,6 +2,7 @@ import sqlite3
 from datetime import date
 from math import isfinite
 from database.database import get_connection
+from Backend.roles_backend import has_role
 
 def is_valid_date(sale_date):
     if not isinstance(sale_date, str):
@@ -34,6 +35,8 @@ def decrease_medicine_stock(cursor, medicine_id, quantity):
      return cursor.rowcount > 0
 
 def add_sale(user_id, sale_date, items):
+    if not has_role(user_id, "admin", "pharmacist"):
+        return False
     if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
         return False
     if not is_valid_date(sale_date):
@@ -116,7 +119,9 @@ def get_sale_items(sale_id):
         conn.close()
 
 
-def update_sale(sale_id, sale_date):
+def update_sale(sale_id, sale_date,user_id):
+    if not has_role(user_id, "admin"):
+        return False
     if not isinstance(sale_id, int) or isinstance(sale_id, bool) or sale_id <= 0:
         return False
     if not is_valid_date(sale_date):
@@ -142,7 +147,9 @@ def update_sale(sale_id, sale_date):
     finally:
         conn.close()
 
-def delete_sale(sale_id):
+def delete_sale(sale_id,user_id):
+    if not has_role(user_id, "admin"):
+        return False
     if not isinstance(sale_id, int) or isinstance(sale_id, bool) or sale_id <= 0:
         return False
     

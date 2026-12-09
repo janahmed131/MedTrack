@@ -72,9 +72,19 @@ def expiry_status(days):
 
 
 # ============================================================ login / roles
+CURRENT_USER = None                # the logged-in user, set at login
+
+
+def _uid():
+    return CURRENT_USER["user_id"] if CURRENT_USER else None
+
+
 def login(username, password):
     """-> (True, {'user_id','username','role'})  or  (False, 'error message')"""
-    return auth.login_user(username.strip(), password)
+    global CURRENT_USER
+    ok, result = auth.login_user(username.strip(), password)
+    CURRENT_USER = result if ok else None
+    return ok, result
 
 
 def is_admin(user):
@@ -105,15 +115,15 @@ def get_medicines():
 
 
 def add_medicine(name, category, price, qty, minimum, expiry):
-    return medicine_backend.add_medicine(name, _category_id(category), price, qty, minimum, expiry)
+    return medicine_backend.add_medicine(_uid(), name, _category_id(category), price, qty, minimum, expiry)
 
 
 def update_medicine(med_id, name, category, price, qty, minimum, expiry):
-    return medicine_backend.update_medicine(med_id, name, _category_id(category), price, qty, minimum, expiry)
+    return medicine_backend.update_medicine(_uid(), med_id, name, _category_id(category), price, qty, minimum, expiry)
 
 
 def delete_medicine(med_id):
-    ok, msg = medicine_backend.delete_medicine(med_id)
+    ok, msg = medicine_backend.delete_medicine(_uid(), med_id)
     if not ok and msg.startswith("Cannot"):
         msg = "Cannot delete: this medicine already appears in sales or purchases"
     return ok, msg
@@ -130,17 +140,17 @@ def get_suppliers():
 
 
 def add_supplier(name, phone, address):
-    ok = suppliers_backend.add_supplier(name, phone, address)
+    ok = suppliers_backend.add_supplier(_uid(), name, phone, address)
     return ok, "Supplier added" if ok else _SUPPLIER_RULES
 
 
 def update_supplier(supplier_id, name, phone, address):
-    ok = suppliers_backend.update_supplier(supplier_id, name, phone, address)
+    ok = suppliers_backend.update_supplier(_uid(), supplier_id, name, phone, address)
     return ok, "Supplier updated" if ok else _SUPPLIER_RULES
 
 
 def delete_supplier(supplier_id):
-    ok = suppliers_backend.delete_supplier(supplier_id)
+    ok = suppliers_backend.delete_supplier(_uid(), supplier_id)
     return ok, "Supplier deleted" if ok else "Cannot delete: this supplier already has purchases"
 
 
@@ -237,6 +247,9 @@ def _month_keys(n=6):
 
 def get_report(name):
     """-> (labels, values, unit) for the Reports screen charts."""
+    if name != "Inventory" and not is_admin(CURRENT_USER):     # financial reports: admins only
+        return ["Admin only"], [0], "EGP"
+
     if name == "Daily Sales":                                   # last 14 days
         per_day = {}
         for r in sales_backend.get_all_sales():
@@ -254,7 +267,7 @@ def get_report(name):
         return [lbl for _, lbl in keys], [round(per_month.get(k, 0)) for k, _ in keys], "EGP"
 
     if name == "Top Selling":
-        top = reports_backend.get_best_selling_medicines()[:5]
+        top = reports_backend.get_best_selling_medicines(_uid())[:5]
         if not top:
             return ["No sales yet"], [0], "units"
         return [r["medicine_name"][:16] for r in top], [r["total_quantity"] for r in top], "units"

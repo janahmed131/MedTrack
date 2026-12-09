@@ -17,9 +17,10 @@ class SupplierPage(ctk.CTkFrame):
         self.search = TextEntry(bar, "🔍  Search supplier…", width=280)
         self.search.pack(side="left")
         self.search.bind("<KeyRelease>", lambda e: self.refresh())
-        Btn(bar, "＋ Add Supplier", self.add, width=150).pack(side="right")
-        Btn(bar, "Edit", self.edit, kind="info", width=90).pack(side="right", padx=8)
-        Btn(bar, "Delete", self.delete, kind="danger", width=90).pack(side="right")
+        if app.is_admin():               # only admins can add, edit or delete suppliers
+            Btn(bar, "＋ Add Supplier", self.add, width=150).pack(side="right")
+            Btn(bar, "Edit", self.edit, kind="info", width=90).pack(side="right", padx=8)
+            Btn(bar, "Delete", self.delete, kind="danger", width=90).pack(side="right")
 
         main = ctk.CTkFrame(self, fg_color="transparent")
         main.pack(fill="both", expand=True, padx=24, pady=(0, 26))
@@ -47,6 +48,7 @@ class SupplierPage(ctk.CTkFrame):
             self.detail[key] = lbl
         self.refresh()
 
+        
     def refresh(self):
         q, rows, ids = self.search.get().lower(), [], []
         for sid, name, phone, address in data.get_suppliers():

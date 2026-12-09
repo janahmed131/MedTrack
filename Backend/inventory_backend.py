@@ -3,7 +3,7 @@ import sqlite3
 from datetime import date, timedelta   #time:to get the date and compare it with expiry dates
                                         #timedelta:to calculate a future date
 from database.database import get_connection
-
+from Backend.roles_backend import has_role
 
 # 1. View All Inventory
 def get_inventory():
@@ -194,7 +194,9 @@ def check_medicine_availability(medicine_id, requested_quantity):
 
 
 # 7. Update Medicine Stock
-def update_stock(medicine_id, quantity_change):
+def update_stock(medicine_id, quantity_change, user_id):
+    if not has_role(user_id, "admin"):
+        return False
     if (not isinstance(quantity_change, int)
             or isinstance(quantity_change, bool)
             or quantity_change == 0):

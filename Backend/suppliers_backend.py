@@ -1,5 +1,6 @@
 import sqlite3
 from database.database import get_connection
+from Backend.roles_backend import has_role
 
 def validate_supplier(supplier_name,phone):
      if not supplier_name or not str(supplier_name).strip():
@@ -11,7 +12,9 @@ def validate_supplier(supplier_name,phone):
         return False
      return True
 
-def add_supplier(supplier_name, phone, address=""):
+def add_supplier(user_id,supplier_name, phone, address=""):
+    if not has_role(user_id, "admin"):
+        return False
     if not validate_supplier(supplier_name, phone):
         return False
     supplier_name = str(supplier_name).strip()
@@ -67,7 +70,9 @@ def get_supplier_by_id(supplier_id):
     finally:
         conn.close()
 
-def update_supplier(supplier_id, supplier_name, phone, address=""):
+def update_supplier(user_id,supplier_id, supplier_name, phone, address=""):
+    if not has_role(user_id, "admin"):
+        return False
     if not validate_supplier(supplier_name, phone):
         return False
     supplier_name = str(supplier_name).strip()
@@ -105,8 +110,10 @@ def update_supplier(supplier_id, supplier_name, phone, address=""):
     finally:
         conn.close()
 
-def delete_supplier(supplier_id):
+def delete_supplier(supplier_id,user_id):
     conn = get_connection()
+    if not has_role(user_id, "admin"):
+        return False
     try:
         cursor = conn.cursor()
         cursor.execute(

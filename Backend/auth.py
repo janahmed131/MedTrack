@@ -1,6 +1,7 @@
 import sqlite3
 from database.database import get_connection
 from database.db_setup import hash_password as _hash_password, verify_password
+from Backend.roles_backend import has_role
 
 def hash_password(password):
     return _hash_password(password)

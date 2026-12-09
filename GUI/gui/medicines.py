@@ -35,9 +35,10 @@ class MedicinePage(ctk.CTkFrame):
         self.search.bind("<KeyRelease>", lambda e: self.refresh())
         self.category = Dropdown(bar, ["All categories"] + data.get_category_names(), lambda v: self.refresh(), width=200)
         self.category.pack(side="left", padx=10)
-        Btn(bar, "＋ Add Medicine", self.add, width=150).pack(side="right")
-        Btn(bar, "Edit", self.edit, kind="info", width=90).pack(side="right", padx=8)
-        Btn(bar, "Delete", self.delete, kind="danger", width=90).pack(side="right")
+        if app.is_admin():               # only admins can add, edit or delete medicines
+            Btn(bar, "＋ Add Medicine", self.add, width=150).pack(side="right")
+            Btn(bar, "Edit", self.edit, kind="info", width=90).pack(side="right", padx=8)
+            Btn(bar, "Delete", self.delete, kind="danger", width=90).pack(side="right")
 
         card = Card(self)
         card.pack(fill="both", expand=True, padx=30, pady=(0, 26))
@@ -58,6 +59,7 @@ class MedicinePage(ctk.CTkFrame):
         self.table.set_rows(rows, ids)
 
     def add(self):
+
         def save(d):
             values = read_form(d)
             if values is None:
