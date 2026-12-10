@@ -91,6 +91,22 @@ def is_admin(user):
     return auth.is_admin(user)
 
 
+def add_pharmacist(username, password):
+    """Create a pharmacist using the currently logged-in admin account."""
+    if not CURRENT_USER:
+        return False, "Please sign in first"
+
+    create_account = (
+        getattr(auth, "add_pharmacist", None)
+        or getattr(auth, "create_pharmacist", None)
+    )
+
+    if create_account is None:
+        return False, "Pharmacist creation is unavailable"
+
+    return create_account(CURRENT_USER["user_id"], username, password)
+
+
 # ============================================================ categories
 def get_categories():
     return [(r["category_id"], r["category_name"]) for r in queries.get_all_categories()]

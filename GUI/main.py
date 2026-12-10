@@ -18,6 +18,7 @@ from gui.purchases import PurchasePage
 from gui.sales import SalesPage
 from gui.alerts import AlertsPage
 from gui.reports import ReportsPage
+from gui.add_pharmacist import AddPharmacistPage
 
 ctk.set_appearance_mode("light")          # "light" or "dark" (the sidebar switch changes it)
 
@@ -25,10 +26,11 @@ ctk.set_appearance_mode("light")          # "light" or "dark" (the sidebar switc
 NAV = [("Dashboard", "🏠", DashboardPage), ("Medicines", "💊", MedicinePage),
        ("Inventory", "📦", InventoryPage), ("Suppliers", "🚚", SupplierPage),
        ("Purchases", "🧾", PurchasePage), ("Sales", "💰", SalesPage),
-       ("Alerts", "🔔", AlertsPage), ("Reports", "📊", ReportsPage)]
+       ("Alerts", "🔔", AlertsPage), ("Reports", "📊", ReportsPage),
+       ("Add Pharmacist", "👩‍⚕️", AddPharmacistPage)]
 
 
-ADMIN_ONLY = {"Purchases"}                # screens hidden from Pharmacist accounts
+ADMIN_ONLY = {"Purchases", "Add Pharmacist"}               # screens hidden from Pharmacist accounts
 
 
 class MedTrackApp(ctk.CTk):

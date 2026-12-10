@@ -8,61 +8,6 @@ def hash_password(password):
 #making connection with database to use it in the rest of functions
 #we made it in a function to call it when needeed 
 
-# Check if username already exists to not duplicate
-def username_exists(username):
-    conn = get_connection() #connects with database
-    cursor = conn.cursor()#tool for for impleminting SQL orders
-
-    cursor.execute(
-        "SELECT user_id FROM Users WHERE username = ?",  (username,)
-        #select user id from users:get it fron users table
-        #WHERE username = ?: when the entered username is equal to an existing one
-        # (username,): put the entered value instead of ?
-        #we used ? : to use parameterized Querie
-    )
-
-    result = cursor.fetchone()
-    #fetchone returns the value from database if the username exists it will return the data if not returns none
-    conn.close()
-    #close the connectio  with database
-    return result is not None
-    #returns boolean if exists true if not false
-
-
-# Register new user
-def register_user(username, password_hash, role="Pharmacist"):
-    if not username or not password_hash:
-        return False, "Username and password are required"
-
-    if role not in ("Admin", "Pharmacist"):
-        return False, "Invalid user role"
-
-    if username_exists(username):
-        return False, "Username already exists"
-
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            INSERT INTO Users (username, password_hash, role)
-            VALUES (?, ?, ?)
-            """,
-            (username, password_hash, role)
-        )
-        conn.commit()
-        return True, "User registered successfully"
-
-    except sqlite3.IntegrityError:
-        conn.rollback()
-        return False, "Username already exists"
-
-    except sqlite3.Error:
-        conn.rollback()
-        return False, "Database error"
-
-    finally:
-        conn.close()
 
 # Login user
 def login_user(username, password):
@@ -97,3 +42,32 @@ def is_admin(user):
 #  == "Admin": compare with the word admin
 def is_pharmacist(user):
     return user is not None and user.get("role") == "Pharmacist"
+def add_pharmacist(admin_user_id, username, password):
+    username = username.strip() if isinstance(username, str) else ""
+    if not username or not password:
+        return False, "Username and password are required"
+
+    if not has_role(admin_user_id, "admin"):
+        return False, "Only an admin can create pharmacist accounts"
+
+    password_hash = hash_password(password)
+    conn = get_connection()
+
+    try:
+        conn.execute(
+            "INSERT INTO Users (username, password_hash, role) VALUES (?, ?, ?)",
+            (username, password_hash, "Pharmacist"),
+        )
+        conn.commit()
+        return True, "Pharmacist account created successfully"
+
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        return False, "Username already exists"
+
+    except sqlite3.Error:
+        conn.rollback()
+        return False, "Database error"
+
+    finally:
+        conn.close()
