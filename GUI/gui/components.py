@@ -13,7 +13,7 @@ from gui.theme import *
 def make_logo(size=128):
     """Draws the MedTrack logo with Pillow (rounded square + cross + heartbeat)."""
     S = size * 4                                   # draw big, shrink later = smooth edges
-    top, bottom = (62, 178, 162), (30, 108, 112)   # teal gradient
+    top, bottom = (96, 160, 240), (28, 76, 164)    # blue gradient
     grad = Image.new("RGB", (S, S))
     pen = ImageDraw.Draw(grad)
     for y in range(S):
@@ -63,8 +63,8 @@ class Card(ctk.CTkFrame):
 _BUTTONS = {   # kind: (colour, hover colour)
     "primary":   (PRIMARY, PRIMARY_HOVER),
     "secondary": (SECONDARY, SECONDARY_HOVER),
-    "danger":    (DANGER, ("#B83C47", "#D05A64")),
-    "info":      (INFO, ("#3A70A8", "#5A8DC7")),
+    "danger":    (("#C23B47", "#C94652"), ("#A5303B", "#B33B47")),
+    "info":      (("#14688F", "#2A7FA8"), ("#0F577A", "#226C90")),
 }
 
 
@@ -104,7 +104,7 @@ def page_header(parent, title, subtitle=""):
     if subtitle:
         ctk.CTkLabel(left, text=subtitle, font=F_BODY, text_color=MUTED).pack(anchor="w")
     ctk.CTkLabel(head, text="  " + datetime.now().strftime("%A, %d %B %Y") + "  ", font=F_SMALL,
-                 fg_color=PRIMARY_SOFT, text_color=PRIMARY_HOVER, corner_radius=12,
+                 fg_color=PRIMARY_SOFT, text_color=PRIMARY_TEXT, corner_radius=12,
                  height=30).pack(side="right")
     return head
 
@@ -156,7 +156,7 @@ class DataTable(ctk.CTkFrame):
         head.pack(fill="x", padx=(0, 16), pady=(0, 6))      # 16px = scrollbar width
         self._configure_columns(head)
         for i, name in enumerate(columns):
-            ctk.CTkLabel(head, text=name.upper(), font=(FONT, 11, "bold"), text_color=PRIMARY_HOVER,
+            ctk.CTkLabel(head, text=name.upper(), font=(FONT, 11, "bold"), text_color=PRIMARY_TEXT,
                          anchor="w").grid(row=0, column=i, sticky="ew", padx=12, pady=8)
         self.body = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.body.pack(fill="both", expand=True)

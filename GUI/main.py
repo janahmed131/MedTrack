@@ -97,7 +97,7 @@ class MedTrackApp(ctk.CTk):
         ctk.CTkLabel(names, text="MedTrack", font=(FONT, 20, "bold"), text_color="white").pack(anchor="w")
         ctk.CTkLabel(names, text="Pharmacy Management", font=(FONT, 10), text_color=SIDEBAR_TEXT).pack(anchor="w")
 
-        ctk.CTkLabel(side, text="MENU", font=(FONT, 10, "bold"), text_color="#7FA9A6").pack(anchor="w", padx=26, pady=(0, 6))
+        ctk.CTkLabel(side, text="MENU", font=(FONT, 10, "bold"), text_color="#7F9FCB").pack(anchor="w", padx=26, pady=(0, 6))
         self.nav_buttons = {}
         for name, icon, _ in self.visible_nav():
             b = ctk.CTkButton(side, text=f"  {icon}   {name}", anchor="w", height=44, corner_radius=10,

@@ -1,43 +1,45 @@
 """
 Design tokens for MedTrack. Every colour is a (light_mode, dark_mode) pair:
 CustomTkinter picks the right one automatically when the theme is switched.
-Palette = soft sage / teal on warm off-white: low glare, easy on the eyes.
+Palette = calm blues: a cool off-white background, a deep navy sidebar and a medium
+royal blue for actions. Soft contrast, easy on the eyes; text meets WCAG contrast.
 """
 
 # Surfaces
-BG        = ("#F2F6F5", "#192123")   # page background
-CARD      = ("#FFFFFF", "#243033")   # cards
-ROW_ALT   = ("#F6FAF9", "#202B2D")   # zebra rows
-ROW_HOVER = ("#E8F4F2", "#2C3B3E")
-ROW_SEL   = ("#D3EEE9", "#2F4A4C")
-BORDER    = ("#E0E9E7", "#33444A")
+BG        = ("#F1F5FA", "#121A29")   # page background
+CARD      = ("#FFFFFF", "#1B2638")   # cards
+ROW_ALT   = ("#F6F9FD", "#172033")   # zebra rows
+ROW_HOVER = ("#E7EFFA", "#243249")
+ROW_SEL   = ("#D2E3F8", "#2A4268")
+BORDER    = ("#DFE7F1", "#2A3950")
 
-# Sidebar is deep teal in both modes
-SIDEBAR       = "#1E4346"
-SIDEBAR_HOVER = "#2A5A5D"
-SIDEBAR_TEXT  = "#C9E3E0"
+# Sidebar is deep navy in both modes
+SIDEBAR       = "#132E57"
+SIDEBAR_HOVER = "#1F4378"
+SIDEBAR_TEXT  = "#C9D9EE"
 
 # Brand
-PRIMARY         = ("#2A9D8F", "#35B2A2")
-PRIMARY_HOVER   = ("#23857A", "#2B9C8E")
-PRIMARY_SOFT    = ("#DDF1EE", "#294A4A")
-SECONDARY       = ("#8FA7AC", "#4D6368")      # neutral buttons (Cancel)
-SECONDARY_HOVER = ("#7A9297", "#5E767B")
+PRIMARY         = ("#2F6FD6", "#3C7DDC")
+PRIMARY_HOVER   = ("#2459B3", "#2F68BE")
+PRIMARY_SOFT    = ("#DEE9FA", "#213556")
+PRIMARY_TEXT    = ("#1F4FA3", "#9CC3F6")      # blue text on PRIMARY_SOFT (table headers, date chip)
+SECONDARY       = ("#8A9BB4", "#4A5C77")      # neutral buttons (Cancel)
+SECONDARY_HOVER = ("#75879F", "#5A6E8C")
 
 # Text
-TEXT  = ("#22353A", "#E4EDEB")
-MUTED = ("#6E8489", "#94A9AD")
+TEXT  = ("#1D2D44", "#E3EAF4")
+MUTED = ("#64748B", "#93A3BC")
 
 # Status colours: strong colour + soft background (used by badges)
-DANGER, DANGER_BG = ("#D14A55", "#E9707A"), ("#FBE8EA", "#432A2E")
-WARN,   WARN_BG   = ("#C98A1B", "#E9B556"), ("#FCF1DB", "#41362A")
-OK,     OK_BG     = ("#3B955A", "#58BB7B"), ("#E2F3E7", "#25392D")
-INFO,   INFO_BG   = ("#4684C4", "#6AA0DB"), ("#E3EEF8", "#25364A")
+DANGER, DANGER_BG = ("#B5303C", "#EE7983"), ("#FBE8EA", "#43242B")
+WARN,   WARN_BG   = ("#8F5F06", "#EAB65C"), ("#FCF1DB", "#41362A")
+OK,     OK_BG     = ("#237340", "#5CC17E"), ("#E2F3E7", "#22392C")
+INFO,   INFO_BG   = ("#14688F", "#6DBFE3"), ("#E1F1F8", "#1F3A48")
 STATUS = {"danger": (DANGER, DANGER_BG), "warn": (WARN, WARN_BG),
           "ok": (OK, OK_BG), "info": (INFO, INFO_BG)}
 
 # Layered "shadow" colours, from outside (almost background) to inside (darkest)
-SHADOW = [("#F0F4F3", "#1B2325"), ("#EAF0EF", "#182022"), ("#E3EBE9", "#151C1E")]
+SHADOW = [("#EDF2F8", "#0F1623"), ("#E6ECF5", "#0D131F"), ("#DEE6F1", "#0A0F19")]
 
 # Fonts
 FONT      = "Segoe UI"

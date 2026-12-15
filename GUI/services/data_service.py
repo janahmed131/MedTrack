@@ -250,39 +250,111 @@ def get_dashboard_stats():
 
 
 # ============================================================ reports
-def _month_keys(n=6):
-    """Last n months as [('2026-07', 'Jul'), ...] oldest first."""
-    y, m, keys = date.today().year, date.today().month, []
-    for _ in range(n):
-        keys.append((f"{y}-{m:02d}", datetime(y, m, 1).strftime("%b")))
-        m -= 1
-        if m == 0:
-            y, m = y - 1, 12
-    return keys[::-1]
+# Each bridge function below matches a function in Backend/reports_backend.py:
+#
+#   get_report_totals()          get_total_sales / get_total_purchases /
+#                                get_sales_count / get_purchases_count
+#   get_report("Top Selling")    get_best_selling_medicines
+#   get_low_stock_report()       get_low_stock_report
+#   get_expiring_report(days)    get_expiring_report   (today .. today+days only)
+#   get_expired_report()         inventory_backend.get_expired_medicines  (already expired;
+#                                reports_backend has no expired report, so the inventory one is used)
+#   get_expiry_overview(days)    expired + expiring together (what the Expiry tab shows)
+#   get_inventory_report(days)   get_inventory_reports  (low stock + expiring) + expired
+#
+# "Sales" and "Purchases" charts show the WHOLE history in one chart (no daily / monthly split).
+
+def get_report_totals():
+    """
+    Overview numbers for the Reports screen cards.
+    The backend answers False when the user is not allowed (Pharmacists), so those
+    entries are left out.   -> {"Total Sales": 16239, "Sales Count": 45, ...}
+    """
+    uid = _uid()
+    totals = {"Total Sales":     reports_backend.get_total_sales(uid),
+              "Total Purchases": reports_backend.get_total_purchases(uid),
+              "Sales Count":     reports_backend.get_sales_count(uid),
+              "Purchases Count": reports_backend.get_purchases_count(uid)}
+    return {name: round(value) for name, value in totals.items() if value is not False}
+
+
+def _low_stock_row(r):
+    """sqlite row -> (medicine, category, qty, min_qty, (status label, colour kind))"""
+    return (r["medicine_name"], r["category_name"] or "-", r["quantity"], r["min_quantity"],
+            stock_status(r["quantity"], r["min_quantity"]))
+
+
+def _expiring_row(r):
+    """sqlite row -> (medicine, category, qty, 'dd/mm/yyyy', days_left, (status label, colour kind))"""
+    left = (date.fromisoformat(r["expiry_date"]) - date.today()).days
+    return (r["medicine_name"], r["category_name"] or "-", r["quantity"],
+            fmt_date(r["expiry_date"]), left, expiry_status(left))
+
+
+def get_low_stock_report():
+    """Backend: reports_backend.get_low_stock_report()  (lowest stock first)."""
+    return [_low_stock_row(r) for r in reports_backend.get_low_stock_report()]
+
+
+def get_expiring_report(days=30):
+    """Backend: reports_backend.get_expiring_report(days)  (medicines expiring from today to today+days)."""
+    return [_expiring_row(r) for r in reports_backend.get_expiring_report(days)]
+
+
+def get_expired_report():
+    """
+    Medicines that are ALREADY expired (expiry date before today), most overdue first.
+    Backend: inventory_backend.get_expired_medicines()  - the reports backend only looks forward in time.
+    Rows have the same shape as get_expiring_report (days_left is negative).
+    """
+    category = {m[0]: m[2] for m in get_medicines()}            # medicine_id -> category name
+    rows = []
+    for r in inventory_backend.get_expired_medicines():
+        left = (date.fromisoformat(r["expiry_date"]) - date.today()).days
+        rows.append((r["medicine_name"], category.get(r["medicine_id"], "-"), r["quantity"],
+                     fmt_date(r["expiry_date"]), left, expiry_status(left)))
+    return sorted(rows, key=lambda row: row[4])
+
+
+def get_expiry_overview(days=30):
+    """Expired medicines + medicines expiring within `days`, most urgent first."""
+    return sorted(get_expired_report() + get_expiring_report(days), key=lambda row: row[4])
+
+
+def get_inventory_report(days=30):
+    """
+    Backend: reports_backend.get_inventory_reports(days)  (+ the expired list from above)
+    -> {"low_stock": [...], "expiring": [...], "expired": [...], "error": None or "message"}
+    """
+    report = reports_backend.get_inventory_reports(days)
+    return {"low_stock": [_low_stock_row(r) for r in report["low_stock"]],
+            "expiring": [_expiring_row(r) for r in report["expiring"]],
+            "expired": get_expired_report(),
+            "error": report.get("error")}
+
+
+def _per_date(rows, date_column):
+    """Adds up total_amount per day -> (labels like '05 Nov', values), oldest first."""
+    per_day = {}
+    for r in rows:
+        per_day[r[date_column]] = per_day.get(r[date_column], 0) + r["total_amount"]
+    days = sorted(per_day)
+    return [datetime.strptime(d, "%Y-%m-%d").strftime("%d %b") for d in days], [round(per_day[d], 2) for d in days]
 
 
 def get_report(name):
-    """-> (labels, values, unit) for the Reports screen charts."""
-    if name != "Inventory" and not is_admin(CURRENT_USER):     # financial reports: admins only
+    """-> (labels, values, unit) for the charts: "Sales", "Purchases", "Top Selling", "Inventory"."""
+    if name in ("Sales", "Purchases", "Top Selling") and not is_admin(CURRENT_USER):   # financial: admins only
         return ["Admin only"], [0], "EGP"
 
-    if name == "Daily Sales":                                   # last 14 days
-        per_day = {}
-        for r in sales_backend.get_all_sales():
-            per_day[r["sale_date"]] = per_day.get(r["sale_date"], 0) + r["total_amount"]
-        days = [date.fromordinal(date.today().toordinal() - i) for i in range(13, -1, -1)]
-        return [d.strftime("%d/%m") for d in days], [round(per_day.get(d.isoformat(), 0)) for d in days], "EGP"
+    if name in ("Sales", "Purchases"):                          # the whole history in one chart
+        if name == "Sales":
+            labels, values = _per_date(sales_backend.get_all_sales(), "sale_date")
+        else:
+            labels, values = _per_date(purchases_backend.get_all_purchases(), "purchase_date")
+        return (labels, values, "EGP") if values else ([f"No {name.lower()} yet"], [0], "EGP")
 
-    if name in ("Monthly Sales", "Purchases"):
-        rows = sales_backend.get_all_sales() if name == "Monthly Sales" else purchases_backend.get_all_purchases()
-        col = "sale_date" if name == "Monthly Sales" else "purchase_date"
-        per_month = {}
-        for r in rows:
-            per_month[r[col][:7]] = per_month.get(r[col][:7], 0) + r["total_amount"]
-        keys = _month_keys()
-        return [lbl for _, lbl in keys], [round(per_month.get(k, 0)) for k, _ in keys], "EGP"
-
-    if name == "Top Selling":
+    if name == "Top Selling":                                   # Backend: get_best_selling_medicines
         top = reports_backend.get_best_selling_medicines(_uid())[:5]
         if not top:
             return ["No sales yet"], [0], "units"
