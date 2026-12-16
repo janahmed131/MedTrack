@@ -4,6 +4,7 @@ import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Btn, TextEntry, DataTable, Dialog, page_header
 from services import data_service as data
+#GUI2
 
 
 class SalesPage(ctk.CTkFrame):

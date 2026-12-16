@@ -2,6 +2,7 @@ import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Badge, DataTable, page_header
 from services import data_service as data
+#GUI2
 
 
 class AlertsPage(ctk.CTkFrame):

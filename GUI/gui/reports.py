@@ -8,6 +8,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from gui.theme import *
 from gui.components import Card, StatCard, Dropdown, DataTable, page_header
 from services import data_service as data
+#GUI2
 
 # Each tab matches a function of Backend/reports_backend.py (see data_service.py)
 ADMIN_REPORTS = ["Sales", "Purchases", "Top Selling", "Low Stock", "Expiry", "Inventory"]

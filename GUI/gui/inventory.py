@@ -2,7 +2,7 @@ import customtkinter as ctk
 from gui.theme import *
 from gui.components import Card, Btn, TextEntry, Dropdown, DataTable, info_dialog, page_header
 from services import data_service as data
-
+#GUI2
 
 class InventoryPage(ctk.CTkFrame):
     def __init__(self, parent, app):
