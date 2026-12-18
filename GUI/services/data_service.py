@@ -166,7 +166,7 @@ def update_supplier(supplier_id, name, phone, address):
 
 
 def delete_supplier(supplier_id):
-    ok = suppliers_backend.delete_supplier(_uid(), supplier_id)
+    ok = suppliers_backend.delete_supplier(supplier_id, _uid())
     return ok, "Supplier deleted" if ok else "Cannot delete: this supplier already has purchases"
 
 

@@ -13,17 +13,6 @@ def is_valid_date(sale_date):
     except ValueError:
         return False
 
-def increase_medicine_stock(cursor, medicine_id, quantity):
-     if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
-        return False
-     cursor.execute("""
-        UPDATE Medicines
-        SET quantity = quantity + ?
-        WHERE medicine_id = ?
-    """, (quantity, medicine_id))
-
-     return cursor.rowcount > 0
-
 def decrease_medicine_stock(cursor, medicine_id, quantity):
      if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
         return False
@@ -93,109 +82,6 @@ def get_all_sales():
         return cursor.fetchall()
     finally:
         conn.close()
-
-def get_sale_by_id(sale_id):
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM Sales WHERE sale_id = ?",
-            (sale_id,)
-        )
-        return cursor.fetchone()
-    finally:
-        conn.close()
-
-def get_sale_items(sale_id):
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM Sale_Details WHERE sale_id = ?",
-            (sale_id,)
-        )
-        return cursor.fetchall()
-    finally:
-        conn.close()
-
-
-def update_sale(sale_id, sale_date,user_id):
-    if not has_role(user_id, "admin"):
-        return False
-    if not isinstance(sale_id, int) or isinstance(sale_id, bool) or sale_id <= 0:
-        return False
-    if not is_valid_date(sale_date):
-        return False
-
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            UPDATE Sales
-            SET sale_date = ?
-            WHERE sale_id = ?
-            """,
-            (sale_date, sale_id)
-        )
-        updated = cursor.rowcount > 0
-        conn.commit()
-        return updated
-    except sqlite3.Error:
-        conn.rollback()
-        return False
-    finally:
-        conn.close()
-
-def delete_sale(sale_id,user_id):
-    if not has_role(user_id, "admin"):
-        return False
-    if not isinstance(sale_id, int) or isinstance(sale_id, bool) or sale_id <= 0:
-        return False
-    
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            SELECT medicine_id, quantity
-            FROM Sale_Details
-            WHERE sale_id = ?
-            """,
-            (sale_id,)
-        )
-        items = cursor.fetchall()
-
-        cursor.execute(
-            "SELECT sale_id FROM Sales WHERE sale_id = ?",
-            (sale_id,)
-        )
-        if cursor.fetchone() is None:
-            return False
-
-        for item in items:
-            medicine_id = item["medicine_id"]
-            quantity = item["quantity"]
-            if not increase_medicine_stock(cursor, medicine_id, quantity):
-                conn.rollback()
-                return False
-
-        cursor.execute(
-            "DELETE FROM Sale_Details WHERE sale_id = ?",
-            (sale_id,)
-        )
-        cursor.execute(
-            "DELETE FROM Sales WHERE sale_id = ?",
-            (sale_id,)
-        )
-        conn.commit()
-        return True
-    except sqlite3.Error:
-        conn.rollback()
-        return False
-    finally:
-        conn.close()
-
 
 if __name__ == "__main__":
     conn = get_connection()

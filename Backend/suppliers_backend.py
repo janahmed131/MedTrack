@@ -57,19 +57,6 @@ def get_all_suppliers():
     finally:
         conn.close()
 
-def get_supplier_by_id(supplier_id):
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM Suppliers WHERE supplier_id = ?",
-            (supplier_id,)
-        )
-        supplier = cursor.fetchone()
-        return supplier
-    finally:
-        conn.close()
-
 def update_supplier(user_id,supplier_id, supplier_name, phone, address=""):
     if not has_role(user_id, "admin"):
         return False

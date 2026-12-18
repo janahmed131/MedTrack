@@ -26,21 +26,6 @@ def increase_medicine_stock(cursor, medicine_id, quantity):
     )
     return cursor.rowcount > 0
 
-
-def decrease_medicine_stock(cursor, medicine_id, quantity):
-    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
-        return False
-    cursor.execute(
-        """
-        UPDATE Medicines
-        SET quantity = quantity - ?
-        WHERE medicine_id = ? AND quantity >= ?
-        """,
-        (quantity, medicine_id, quantity)
-    )
-    return cursor.rowcount > 0
-
-
 def add_purchase(supplier_id, user_id, purchase_date, items):
     if not has_role(user_id, "admin"):
         return False
@@ -102,103 +87,6 @@ def get_all_purchases():
         return cursor.fetchall()
     finally:
         conn.close()      
-
-def get_purchase_by_id(purchase_id):
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM Purchases WHERE purchase_id = ?",
-            (purchase_id,)
-        )
-        return cursor.fetchone()
-    finally:
-        conn.close()
-
-
-def get_purchase_items(purchase_id):
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM Purchase_Details WHERE purchase_id = ?",
-            (purchase_id,)
-        )
-        return cursor.fetchall()
-    finally:
-        conn.close()
- 
-def delete_purchase(purchase_id,user_id):
-    conn = get_connection()
-    if not has_role(user_id, "admin"):
-        return False
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            SELECT medicine_id, quantity
-            FROM Purchase_Details
-            WHERE purchase_id = ?
-            """,
-            (purchase_id,)
-        )
-        items = cursor.fetchall()
-        for item in items:
-            medicine_id = item["medicine_id"]
-            quantity = item["quantity"]
-            if not decrease_medicine_stock(cursor, medicine_id, quantity):
-                conn.rollback()
-                return False
-        cursor.execute(
-            "DELETE FROM Purchase_Details WHERE purchase_id = ?",
-            (purchase_id,)
-        )
-        cursor.execute(
-            "DELETE FROM Purchases WHERE purchase_id = ?",
-            (purchase_id,)
-        )
-        deleted = cursor.rowcount > 0
-        if not deleted:
-            conn.rollback()
-            return False
-        conn.commit()
-        return True
-    
-    except sqlite3.Error:
-        conn.rollback()
-        return False
-    finally:
-        conn.close()
-
-def update_purchase(purchase_id, supplier_id, purchase_date,user_id):
-    if not has_role(user_id, "admin"):
-        return False
-    if not isinstance(purchase_id, int) or isinstance(purchase_id, bool) or purchase_id <= 0:
-        return False
-    if not isinstance(supplier_id, int) or isinstance(supplier_id, bool) or supplier_id <= 0:
-        return False
-    if not is_valid_date(purchase_date):
-        return False
-
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            UPDATE Purchases
-            SET supplier_id = ?, purchase_date = ?
-            WHERE purchase_id = ?
-            """,
-            (supplier_id, purchase_date, purchase_id)
-        )
-        updated = cursor.rowcount > 0
-        conn.commit()
-        return updated
-    except sqlite3.Error:
-        conn.rollback()
-        return False
-    finally:
-        conn.close()
        
 if __name__ == "__main__":
     conn = get_connection()
