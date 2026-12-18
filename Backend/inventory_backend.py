@@ -31,34 +31,6 @@ def get_inventory():
         conn.close()
 
 
-# 2. Get Medicine Stock
-def get_medicine_stock(medicine_id):
-
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
-            #WHERE medicine_id = ? : gets only the medicine with the entered id
-            """
-            SELECT medicine_id, medicine_name, quantity, min_quantity
-            FROM Medicines
-            WHERE medicine_id = ?    
-            """,
-            (medicine_id,)
-        )
-
-        medicine = cursor.fetchone()
-
-        if medicine is None:
-            return False, "Medicine not found"
-
-        return True, medicine
-
-    finally:
-        conn.close()
-
-
 # 3. Low Stock Alerts
 def get_low_stock_medicines():
 
@@ -193,43 +165,3 @@ def check_medicine_availability(medicine_id, requested_quantity):
         conn.close()
 
 
-# 7. Update Medicine Stock
-def update_stock(medicine_id, quantity_change, user_id):
-    if not has_role(user_id, "admin"):
-        return False
-    if (not isinstance(quantity_change, int)
-            or isinstance(quantity_change, bool)
-            or quantity_change == 0):
-        return False, "Quantity change must be a non-zero integer"
-
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
-            """
-            UPDATE Medicines
-            SET quantity = quantity + ?
-            WHERE medicine_id = ? AND quantity + ? >= 0
-            """,
-            (quantity_change, medicine_id, quantity_change)
-        )
-
-        if cursor.rowcount == 0:
-            cursor.execute(
-                "SELECT medicine_id FROM Medicines WHERE medicine_id = ?",
-                (medicine_id,)
-            )
-            if cursor.fetchone() is None:
-                return False, "Medicine not found"
-            return False, "Not enough stock available"
-
-        conn.commit()
-        return True, "Stock updated successfully"
-
-    except sqlite3.Error:
-        conn.rollback()
-        return False, "Database error"
-
-    finally:
-        conn.close()

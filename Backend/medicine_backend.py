@@ -171,24 +171,3 @@ def delete_medicine(medicine_id,user_id):
         conn.close()
 
 
-# 6. show Medicines by Category
-def filter_by_category(category_id):
-
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
-            """
-            SELECT * FROM Medicines
-            WHERE category_id = ?
-            """,
-            (category_id,)
-        )
-# returning all the medicines in the choosen category
-        medicines = cursor.fetchall()
-
-        return medicines
-
-    finally:
-        conn.close()
