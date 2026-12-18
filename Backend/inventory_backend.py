@@ -1,7 +1,7 @@
 
 import sqlite3
-from datetime import date, timedelta   #time:to get the date and compare it with expiry dates
-                                        #timedelta:to calculate a future date
+from datetime import date, timedelta  
+                                
 from database.database import get_connection
 from Backend.roles_backend import has_role
 
@@ -13,7 +13,7 @@ def get_inventory():
 
     try:
         cursor.execute(
-            #we joined the medicines and categories tables to get the category name for each medicine, instead of just the category_id
+          
           """
           SELECT Medicines.medicine_id, Medicines.medicine_name,
               Categories.category_name,
@@ -24,21 +24,20 @@ def get_inventory():
           ON Medicines.category_id = Categories.category_id"""
         )
 
-        inventory = cursor.fetchall() #returns all the rows found by the query and stores them in the variable inventory
+        inventory = cursor.fetchall() 
         return inventory
 
     finally:
         conn.close()
 
 
-# 3. Low Stock Alerts
 def get_low_stock_medicines():
 
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        # Find medicines whose quantity reached the minimum limit
+      
         cursor.execute(
             """
             SELECT medicine_id, medicine_name, quantity, min_quantity
@@ -54,22 +53,21 @@ def get_low_stock_medicines():
         conn.close()
 
 
-# 4. Expiration Alerts
+
 def get_expiring_medicines(days=30):
 
     if days < 0:
         return []
 
-    today = date.today()  #gets today's date
-    alert_date = today + timedelta(days=days)  #calculates the last day from the entered period
+    today = date.today() 
+    alert_date = today + timedelta(days=days)  
 
     conn = get_connection()
     cursor = conn.cursor()
 
-# Find medicines that will expire within the given days
     try:
         
-        #  AND date(expiry_date) BETWEEN ? AND ?: finds medicines whose expiry dates fall between today and the calculated alert date, including both dates.
+      
         cursor.execute(
             """
             SELECT medicine_id, medicine_name, quantity, expiry_date
@@ -77,18 +75,17 @@ def get_expiring_medicines(days=30):
             WHERE expiry_date IS NOT NULL
             AND date(expiry_date) BETWEEN ? AND ?
             """,
-            (today.isoformat(), alert_date.isoformat())  #today.isoformat(): converts today's date into a string in YYYY-MM-DD format
-            #passes both dates into the SQL query
+            (today.isoformat(), alert_date.isoformat()) 
         )
 
         medicines = cursor.fetchall()
-        return medicines  #returns all medicines that match the conditions
+        return medicines  
 
     finally:
         conn.close()
 
 
-# 5. Get Expired Medicines
+
 def get_expired_medicines():
 
     today = date.today()
@@ -97,7 +94,7 @@ def get_expired_medicines():
     cursor = conn.cursor()
 
     try:
-        # Find medicines whose expiry date is before today
+      
         cursor.execute(
             """
             SELECT medicine_id, medicine_name, quantity, expiry_date
@@ -115,7 +112,6 @@ def get_expired_medicines():
         conn.close()
 
 
-# 6. Check Medicine Availability Before Sale
 def check_medicine_availability(medicine_id, requested_quantity):
 
     # Make sure the requested quantity is a positive integer
@@ -144,7 +140,7 @@ def check_medicine_availability(medicine_id, requested_quantity):
         available_quantity = medicine[1]
         expiry_date = medicine[2]
 
-        # Check if the medicine is expired
+        
         if expiry_date:
             try:
                 expiry = date.fromisoformat(expiry_date)
@@ -152,10 +148,10 @@ def check_medicine_availability(medicine_id, requested_quantity):
                 if expiry < date.today():
                     return False, "Cannot sell expired medicine"
 
-            except ValueError:    #handles invalid date formats
+            except ValueError:    
                 return False, "Invalid expiry date"
 
-        # Check if enough quantity is available
+      
         if requested_quantity > available_quantity:
             return False, "Not enough medicine in stock"
 

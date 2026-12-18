@@ -1,10 +1,10 @@
 
 import sqlite3
 from datetime import datetime
-from database.database import get_connection #importing the connection function
+from database.database import get_connection 
 from Backend.roles_backend import has_role
 
-# 1. Add Medicine
+
 def add_medicine(user_id,medicine_name, category_id, price, quantity,
                  min_quantity=10, expiry_date=None):
     if not has_role(user_id, "admin"):
@@ -48,7 +48,6 @@ def add_medicine(user_id,medicine_name, category_id, price, quantity,
     finally:
         conn.close()
 
-# 2. View All Medicines
 def get_all_medicines():
 
     conn = get_connection()
@@ -57,41 +56,15 @@ def get_all_medicines():
     try:
     
         cursor.execute("SELECT * FROM Medicines")
-# select = get the data ,* of all colomns ,from medicines tables
+
         medicines = cursor.fetchall()
-#returns all the results in the query
+
         return medicines
-#returns all medicines to be shown in th gui
-    finally:
-        conn.close()
-
-
-# 3. Search Medicine
-def search_medicine(medicine_name):
-
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    try:
-        # we used LIKE instead of = to allow searching with a part of the name
-        # % : means amy number of letters
-        cursor.execute(
-            """
-            SELECT * FROM Medicines
-            WHERE medicine_name LIKE ?
-            """,
-            ('%' + medicine_name + '%',)
-        )
-#get all the results and return it
-        results = cursor.fetchall()
-
-        return results
 
     finally:
         conn.close()
 
 
-# 4. Update Medicine
 def update_medicine(medicine_id, medicine_name, category_id, price,
                     quantity, min_quantity, expiry_date,user_id):
     if not has_role(user_id, "admin"):
@@ -143,7 +116,7 @@ def update_medicine(medicine_id, medicine_name, category_id, price,
     finally:
         conn.close()
         
-# 5. Delete Medicine
+
 def delete_medicine(medicine_id,user_id):
     if not has_role(user_id, "admin"):
         return False
@@ -151,13 +124,13 @@ def delete_medicine(medicine_id,user_id):
     cursor = conn.cursor()
 
     try:
-        #deleting the medicine with the entered id 
+        
         cursor.execute(
             "DELETE FROM Medicines WHERE medicine_id = ?",
             (medicine_id,)
         )
 
-        if cursor.rowcount == 0: # law mafesh columns is deleted then the medicine is not found
+        if cursor.rowcount == 0: 
             return False, "Medicine not found"
 
         conn.commit()

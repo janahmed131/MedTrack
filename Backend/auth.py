@@ -5,11 +5,10 @@ from Backend.roles_backend import has_role
 
 def hash_password(password):
     return _hash_password(password)
-#making connection with database to use it in the rest of functions
-#we made it in a function to call it when needeed 
 
 
-# Login user
+
+
 def login_user(username, password):
     if not username or not password:
         return False, "Please enter username and password"
@@ -34,12 +33,10 @@ def login_user(username, password):
         return False, "Invalid username or password"
     finally:
         conn.close()
-# user permissions
+
 def is_admin(user):   
     return user is not None and user.get("role") == "Admin"
-#user is not None: check if there is user logged in
-# user.get("role"): get the role from dictionary
-#  == "Admin": compare with the word admin
+
 def is_pharmacist(user):
     return user is not None and user.get("role") == "Pharmacist"
 def add_pharmacist(admin_user_id, username, password):
