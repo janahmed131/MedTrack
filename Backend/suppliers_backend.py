@@ -111,9 +111,9 @@ def update_supplier(user_id,supplier_id, supplier_name, phone, address=""):
         conn.close()
 
 def delete_supplier(supplier_id,user_id):
-    conn = get_connection()
     if not has_role(user_id, "admin"):
         return False
+    conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(
@@ -123,11 +123,10 @@ def delete_supplier(supplier_id,user_id):
         deleted = cursor.rowcount > 0
         conn.commit()
         return deleted
-
+   
     except sqlite3.IntegrityError:
         conn.rollback()
         return False
-
     except sqlite3.Error:
         conn.rollback()
         return False
