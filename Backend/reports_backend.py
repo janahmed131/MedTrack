@@ -34,6 +34,8 @@ def get_total_purchases(user_id):
 
 
 def get_sales_count(user_id):
+    if not has_role(user_id, "admin"):
+        return False
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -44,9 +46,9 @@ def get_sales_count(user_id):
 
 
 def get_purchases_count(user_id):
-    conn = get_connection()
     if not has_role(user_id, "admin"):
         return False
+    conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM Purchases")
@@ -56,9 +58,9 @@ def get_purchases_count(user_id):
 
 
 def get_best_selling_medicines(user_id):
-    conn = get_connection()
     if not has_role(user_id, "admin"):
         return False
+    conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute("""
