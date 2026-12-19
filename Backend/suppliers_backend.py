@@ -120,13 +120,3 @@ def delete_supplier(supplier_id,user_id):
 
     finally:
         conn.close()
-
-if __name__ == "__main__":
-    conn = get_connection()
-    try:
-        conn.execute("SELECT 1 FROM Suppliers LIMIT 1")
-        print("Supplier backend is ready!")
-    except sqlite3.Error as error:
-        print("Database check failed:", error)
-    finally:
-        conn.close()

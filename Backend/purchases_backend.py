@@ -88,12 +88,4 @@ def get_all_purchases():
     finally:
         conn.close()      
        
-if __name__ == "__main__":
-    conn = get_connection()
-    try:
-        conn.execute("SELECT 1 FROM Purchases LIMIT 1")
-        print("Purchases backend is ready!")
-    except sqlite3.Error as error:
-        print("Database check failed:", error)
-    finally:
-        conn.close()
+
