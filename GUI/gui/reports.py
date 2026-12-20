@@ -155,26 +155,26 @@ class ReportsPage(ctk.CTkFrame):
         left, right = self.split_area()
         self.draw(left, self.make_chart("Inventory", labels, values, unit))
 
-        ctk.CTkLabel(right, text="Low-stock medicines", font=F_BOLD, text_color=TEXT).pack(anchor="w", pady=(0, 4))
-        self.low_table = DataTable(right, ["Medicine", "Qty", "Min", "Status"], [4, 1, 1, 3])
-        self.low_table.body.configure(height=110)
-        self.low_table.pack(fill="x")
+        # Right side: ONE title row (with the dropdown) and ONE table that fills the whole height.
         bar = ctk.CTkFrame(right, fg_color="transparent")
-        bar.pack(fill="x", pady=(12, 4))
-        ctk.CTkLabel(bar, text="Expired + expiring within", font=F_BOLD, text_color=TEXT).pack(side="left")
+        bar.pack(fill="x", pady=(0, 6))
+        ctk.CTkLabel(bar, text="Low stock + expiry within", font=F_BOLD, text_color=TEXT).pack(side="left")
         Dropdown(bar, ["30 days", "60 days", "90 days"], self.load_inventory_report, width=110).pack(side="left", padx=8)
-        self.inv_exp_table = DataTable(right, ["Medicine", "Qty", "Expiry", "Status"], [4, 1, 2, 3])
-        self.inv_exp_table.body.configure(height=110)
-        self.inv_exp_table.pack(fill="x")
+        self.inv_table = DataTable(right, ["Medicine", "Qty", "Status", "Details"], [4, 1, 3, 3])
+        self.inv_table.pack(fill="both", expand=True)
         self.load_inventory_report("30 days")
 
     def load_inventory_report(self, choice):
+        """One table: low-stock medicines + expired medicines + medicines expiring within the chosen days."""
         report = data.get_inventory_report(int(choice.split()[0]))
         if report["error"]:
             self.app.toast(report["error"], "danger")
-        self.low_table.set_rows([(name, qty, minimum, status) for name, _, qty, minimum, status in report["low_stock"]])
-        expiry_rows = sorted(report["expired"] + report["expiring"], key=lambda row: row[4])
-        self.inv_exp_table.set_rows([(name, qty, expiry, status) for name, _, qty, expiry, _, status in expiry_rows])
+        rows = [(name, qty, status, f"Min {minimum}")
+                for name, _, qty, minimum, status in report["low_stock"]]
+        rows += [(name, qty, status, f"Exp {expiry}")
+                 for name, _, qty, expiry, _, status in report["expired"] + report["expiring"]]
+        rows.sort(key=lambda row: (row[2][1] != "danger", row[0]))      # red items first, then amber, A to Z
+        self.inv_table.set_rows(rows)
 
     # ================================================== charts
     def base_figure(self):
