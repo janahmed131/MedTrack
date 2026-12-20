@@ -39,12 +39,13 @@ def is_admin(user):
 
 def is_pharmacist(user):
     return user is not None and user.get("role") == "Pharmacist"
-def add_pharmacist(admin_user_id, username, password):
+
+def add_pharmacist(user_id, username, password):
     username = username.strip() if isinstance(username, str) else ""
     if not username or not password:
         return False, "Username and password are required"
 
-    if not has_role(admin_user_id, "admin"):
+    if not has_role(user_id,"admin"):
         return False, "Only an admin can create pharmacist accounts"
 
     password_hash = hash_password(password)

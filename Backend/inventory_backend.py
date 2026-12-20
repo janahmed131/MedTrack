@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from database.database import get_connection
 from Backend.roles_backend import has_role
 
-# 1. View All Inventory
+
 def get_inventory():
 
     conn = get_connection()
@@ -114,7 +114,7 @@ def get_expired_medicines():
 
 def check_medicine_availability(medicine_id, requested_quantity):
 
-    # Make sure the requested quantity is a positive integer
+    
     if not isinstance(requested_quantity, int) or isinstance(requested_quantity, bool) or requested_quantity <= 0:
         return False, "Quantity must be a positive integer"
 

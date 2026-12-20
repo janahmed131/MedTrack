@@ -103,7 +103,7 @@ def update_medicine(medicine_id, medicine_name, category_id, price,
         )
 
         if cursor.rowcount == 0:
-            conn.rollback()
+        
             return False, "Medicine not found"
 
         conn.commit()
