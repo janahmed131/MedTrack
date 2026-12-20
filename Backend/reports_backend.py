@@ -34,8 +34,7 @@ def get_total_purchases(user_id):
 
 
 def get_sales_count(user_id):
-    if not has_role(user_id, "admin"):
-        return False
+    
     conn = get_connection()
     try:
         cursor = conn.cursor()
